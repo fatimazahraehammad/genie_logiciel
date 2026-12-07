@@ -60,7 +60,7 @@
                 </select>
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="niveau_reussite">Diplôme ou niveau</label>
+                <label class="form-label" for="niveau_reussite">Niveau</label>
                 <select class="form-select" id="niveau_reussite" name="diplome_niveau">
                     @foreach ($niveaux as $niveau)
                         <option value="{{ $niveau }}" @selected(old('diplome_niveau') === $niveau)>{{ $niveau }}</option>
