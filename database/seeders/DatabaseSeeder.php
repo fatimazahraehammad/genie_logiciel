@@ -3,9 +3,14 @@
 namespace Database\Seeders;
 
 use App\Models\Administrateur;
+use App\Models\ConventionStage;
+use App\Models\Demande;
 use App\Models\Etudiant;
 use App\Models\Inscription;
+use App\Models\Module;
+use App\Models\NoteModule;
 use App\Models\NoteSemestre;
+use App\Models\Reclamation;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -13,8 +18,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 2 administrateurs (mot de passe de test : admin123)
-        Administrateur::create([
+        $this->call(ModuleSeeder::class);
+
+        $adminScolarite = Administrateur::create([
             'login' => 'admin_scolarite',
             'mot_de_passe' => Hash::make('admin123'),
             'nom' => 'Benali',
@@ -30,7 +36,6 @@ class DatabaseSeeder extends Seeder
             'service' => 'stage',
         ]);
 
-        // 3 étudiants
         $e1 = Etudiant::create([
             'nom' => 'Amrani',
             'prenom' => 'Sara',
@@ -55,16 +60,140 @@ class DatabaseSeeder extends Seeder
             'cin' => 'L100003',
         ]);
 
-        // Inscriptions
-        Inscription::create(['id_etudiant' => $e1->id_etudiant, 'annee_universitaire' => '2025-2026', 'diplome_niveau' => 'CP2', 'resultat' => 'admis']);
-        Inscription::create(['id_etudiant' => $e1->id_etudiant, 'annee_universitaire' => '2026-2027', 'diplome_niveau' => '3eme annee', 'resultat' => 'en_cours']);
-        Inscription::create(['id_etudiant' => $e2->id_etudiant, 'annee_universitaire' => '2025-2026', 'diplome_niveau' => 'CP2', 'resultat' => 'non_admis']);
-        Inscription::create(['id_etudiant' => $e3->id_etudiant, 'annee_universitaire' => '2025-2026', 'diplome_niveau' => '3eme annee', 'resultat' => 'admis']);
+        $e4 = Etudiant::create([
+            'nom' => 'Bennani',
+            'prenom' => 'Omar',
+            'email' => 'omar.bennani@etu.test.ma',
+            'num_apogee' => '20250004',
+            'cin' => 'L100004',
+        ]);
 
-        // Notes par semestre
-        NoteSemestre::create(['id_etudiant' => $e1->id_etudiant, 'annee_universitaire' => '2025-2026', 'semestre' => 'S3', 'moyenne' => 14.50, 'valide' => true]);
-        NoteSemestre::create(['id_etudiant' => $e1->id_etudiant, 'annee_universitaire' => '2025-2026', 'semestre' => 'S4', 'moyenne' => 13.20, 'valide' => true]);
-        NoteSemestre::create(['id_etudiant' => $e2->id_etudiant, 'annee_universitaire' => '2025-2026', 'semestre' => 'S3', 'moyenne' => 9.80, 'valide' => false]);
-        NoteSemestre::create(['id_etudiant' => $e3->id_etudiant, 'annee_universitaire' => '2025-2026', 'semestre' => 'S5', 'moyenne' => 12.00, 'valide' => true]);
+        Inscription::create(['id_etudiant' => $e1->id_etudiant, 'annee_universitaire' => '2025-2026', 'diplome_niveau' => 'GI1', 'resultat' => 'admis']);
+        Inscription::create(['id_etudiant' => $e1->id_etudiant, 'annee_universitaire' => '2026-2027', 'diplome_niveau' => 'GI2', 'resultat' => 'en_cours']);
+        Inscription::create(['id_etudiant' => $e2->id_etudiant, 'annee_universitaire' => '2025-2026', 'diplome_niveau' => 'GC1', 'resultat' => 'non_admis']);
+        Inscription::create(['id_etudiant' => $e2->id_etudiant, 'annee_universitaire' => '2026-2027', 'diplome_niveau' => 'GC1', 'resultat' => 'en_cours']);
+        Inscription::create(['id_etudiant' => $e3->id_etudiant, 'annee_universitaire' => '2025-2026', 'diplome_niveau' => 'GSTR2', 'resultat' => 'admis']);
+        Inscription::create(['id_etudiant' => $e3->id_etudiant, 'annee_universitaire' => '2026-2027', 'diplome_niveau' => 'GSTR3', 'resultat' => 'en_cours']);
+
+        $this->ajouterNotes($e1, '2025-2026', 'GI1', 'S5', [14.50, 13.25, 12.75, 15.00, 16.25, 14.00, 17.50]);
+        $this->ajouterNotes($e1, '2025-2026', 'GI1', 'S6', [13.00, 14.75, 16.00, 15.25, 17.00, 13.50]);
+        $this->ajouterNotes($e2, '2025-2026', 'GC1', 'S5', [12.50, 9.75, 11.00, 13.25, 8.50, 14.00, 15.00]);
+        $this->ajouterNotes($e2, '2025-2026', 'GC1', 'S6', [10.25, 12.00, 13.50, 9.00, 11.75, 14.50]);
+        $this->ajouterNotes($e3, '2025-2026', 'GSTR2', 'S7', [13.75, 12.50, 14.25, 15.50, 13.00, 12.25, 16.00, 15.75, 14.50]);
+        $this->ajouterNotes($e3, '2025-2026', 'GSTR2', 'S8', [14.00, 13.25, 15.00, 12.75, 16.50, 14.25]);
+
+        $demandeEnRetard = Demande::create([
+            'id_etudiant' => $e1->id_etudiant,
+            'type_document' => 'attestation_scolarite',
+            'annee_universitaire' => '2026-2027',
+            'statut' => 'en_attente',
+            'date_demande' => now()->subDays(10),
+        ]);
+
+        Demande::create([
+            'id_etudiant' => $e1->id_etudiant,
+            'type_document' => 'releve_notes',
+            'annee_universitaire' => '2025-2026',
+            'semestre' => 'S5',
+            'statut' => 'en_attente',
+            'date_demande' => now()->subDays(2),
+        ]);
+
+        $demandeRefusee = Demande::create([
+            'id_etudiant' => $e2->id_etudiant,
+            'type_document' => 'attestation_reussite',
+            'annee_universitaire' => '2025-2026',
+            'diplome_niveau' => 'GC1',
+            'statut' => 'refusee',
+            'raison_refus' => 'Résultat non admis pour l\'année 2025-2026.',
+            'date_demande' => now()->subDays(6),
+            'date_traitement' => now()->subDays(4),
+            'id_admin' => $adminScolarite->id_admin,
+        ]);
+
+        Demande::create([
+            'id_etudiant' => $e3->id_etudiant,
+            'type_document' => 'attestation_reussite',
+            'annee_universitaire' => '2025-2026',
+            'diplome_niveau' => 'GSTR2',
+            'statut' => 'acceptee',
+            'date_demande' => now()->subDays(5),
+            'date_traitement' => now()->subDays(3),
+            'id_admin' => $adminScolarite->id_admin,
+        ]);
+
+        Demande::create([
+            'id_etudiant' => $e3->id_etudiant,
+            'type_document' => 'releve_notes',
+            'annee_universitaire' => '2025-2026',
+            'semestre' => 'S7',
+            'statut' => 'en_attente',
+            'date_demande' => now()->subDays(1),
+        ]);
+
+        $demandeStage = Demande::create([
+            'id_etudiant' => $e3->id_etudiant,
+            'type_document' => 'convention_stage',
+            'annee_universitaire' => '2026-2027',
+            'statut' => 'en_attente',
+            'date_demande' => now()->subDays(3),
+        ]);
+
+        ConventionStage::create([
+            'num_demande' => $demandeStage->num_demande,
+            'entreprise_nom' => 'Tech Maroc',
+            'entreprise_adresse' => 'Avenue Mohammed V, Tétouan',
+            'tuteur_nom' => 'Rachid Fassi',
+            'tuteur_fonction' => 'Chef de projet',
+            'tuteur_email' => 'rachid.fassi@techmaroc.ma',
+            'sujet_stage' => 'Développement d\'une application web de gestion',
+            'type_stage' => 'PFA',
+            'date_debut' => '2027-07-01',
+            'date_fin' => '2027-08-31',
+            'encadrant_pedagogique' => 'Pr. Zineb Besri',
+        ]);
+
+        Reclamation::create([
+            'id_etudiant' => $e1->id_etudiant,
+            'num_demande' => $demandeEnRetard->num_demande,
+            'motif' => 'retard',
+            'statut' => 'en_attente_traitement',
+            'date_depot' => now()->subDays(1),
+        ]);
+
+        Reclamation::create([
+            'id_etudiant' => $e2->id_etudiant,
+            'num_demande' => $demandeRefusee->num_demande,
+            'motif' => 'refus',
+            'description' => 'Je pense avoir validé mon année.',
+            'statut' => 'en_attente_traitement',
+            'date_depot' => now()->subDays(2),
+        ]);
+    }
+
+    private function ajouterNotes(Etudiant $etudiant, string $annee, string $niveau, string $semestre, array $notes): void
+    {
+        $modules = Module::where('niveau', $niveau)
+            ->where('semestre', $semestre)
+            ->orderBy('id_module')
+            ->get();
+
+        foreach ($modules as $index => $module) {
+            NoteModule::create([
+                'id_etudiant' => $etudiant->id_etudiant,
+                'id_module' => $module->id_module,
+                'annee_universitaire' => $annee,
+                'note' => $notes[$index],
+                'session' => 'normale',
+            ]);
+        }
+
+        NoteSemestre::create([
+            'id_etudiant' => $etudiant->id_etudiant,
+            'annee_universitaire' => $annee,
+            'semestre' => $semestre,
+            'moyenne' => round(array_sum($notes) / count($notes), 2),
+            'valide' => min($notes) >= 12,
+        ]);
     }
 }
