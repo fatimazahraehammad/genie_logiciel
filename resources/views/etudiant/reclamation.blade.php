@@ -2,7 +2,18 @@
 
 @section('titre', 'Faire une réclamation')
 
+@section('pleine-largeur', 'oui')
+
+@push('styles')
+    <link href="{{ asset('css/etudiant.css') }}" rel="stylesheet">
+@endpush
+
 @section('contenu')
+@include('etudiant.partials.hero')
+@include('etudiant.partials.identification-carte', ['etudiant' => $etudiant])
+@include('etudiant.partials.options', ['etudiant' => $etudiant, 'actif' => 'reclamation'])
+
+<div class="container mt-4 mb-5" id="ma-section">
 @php
     $motifs = [
         'retard' => ['Retard', 'Après 7 jours'],
@@ -49,9 +60,15 @@
         </div>
     </form>
 </x-carte>
+</div>
 @endsection
 
 @push('scripts')
+@unless (session('succes') || session('erreur') || $errors->any())
+<script>
+    document.getElementById('ma-section').scrollIntoView();
+</script>
+@endunless
 <script>
     (function () {
         var motifs = document.querySelectorAll('[data-motif]');

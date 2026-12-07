@@ -15,7 +15,9 @@ class ReclamationController extends Controller
 {
     public function create()
     {
-        return view('etudiant.reclamation');
+        return view('etudiant.reclamation', [
+            'etudiant' => Etudiant::find(session('etudiant_id')),
+        ]);
     }
 
     public function store(Request $request)

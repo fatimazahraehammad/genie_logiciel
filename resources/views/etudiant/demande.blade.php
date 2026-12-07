@@ -2,7 +2,18 @@
 
 @section('titre', 'Demander un document')
 
+@section('pleine-largeur', 'oui')
+
+@push('styles')
+    <link href="{{ asset('css/etudiant.css') }}" rel="stylesheet">
+@endpush
+
 @section('contenu')
+@include('etudiant.partials.hero')
+@include('etudiant.partials.identification-carte', ['etudiant' => $etudiant])
+@include('etudiant.partials.options', ['etudiant' => $etudiant, 'actif' => 'demande'])
+
+<div class="container mt-4 mb-5" id="ma-section">
 @php
     $documents = [
         'attestation_scolarite' => ['Attestation de scolarité', 'Service scolarité'],
@@ -155,9 +166,15 @@
         <x-bouton type="submit">Envoyer la demande</x-bouton>
     </div>
 </form>
+</div>
 @endsection
 
 @push('scripts')
+@unless (session('succes') || session('erreur') || $errors->any())
+<script>
+    document.getElementById('ma-section').scrollIntoView();
+</script>
+@endunless
 <script>
     (function () {
         var services = {

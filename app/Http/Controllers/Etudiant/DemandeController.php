@@ -25,6 +25,7 @@ class DemandeController extends Controller
     public function create()
     {
         return view('etudiant.demande', [
+            'etudiant' => Etudiant::find(session('etudiant_id')),
             'annees' => $this->annees(Etudiant::find(session('etudiant_id'))),
             'anneeCourante' => Demande::anneeUniversitaireCourante(),
             'niveaux' => self::NIVEAUX,
