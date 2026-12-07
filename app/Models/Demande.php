@@ -28,6 +28,17 @@ class Demande extends Model
         'date_traitement' => 'datetime',
     ];
 
+    // Filtre par service admin : scolarité = 3 documents, stage = convention
+    public function scopeDuService($query, string $service)
+    {
+        return $query->whereIn(
+            'type_document',
+            $service === 'stage'
+                ? ['convention_stage']
+                : ['attestation_scolarite', 'attestation_reussite', 'releve_notes']
+        );
+    }
+
     public function etudiant()
     {
         return $this->belongsTo(Etudiant::class, 'id_etudiant', 'id_etudiant');
