@@ -41,7 +41,7 @@ class ReclamationController extends Controller
             'statut'       => 'traitee',
             'reponse'      => $request->reponse,
             'date_reponse' => now(),
-            'id_admin'     => auth('admin')->id(), // à adapter au guard d'Ahlame
+            'id_admin'     => auth('admin')->id(), 
         ]);
 
         Mail::to($reclamation->etudiant->email)
@@ -79,9 +79,8 @@ class ReclamationController extends Controller
             ->orderByRaw("statut = 'traitee'")
             ->orderByDesc('date_depot');
 
-        // TODO (quand Ahlame a fusionné duService) :
-        // $service = auth('admin')->user()->service;
-        // $query->whereHas('demande', fn ($q) => $q->duService($service));
+        $service = auth('admin')->user()->service;
+        $query->whereHas('demande', fn ($q) => $q->duService($service));
 
         return $query;
     }
