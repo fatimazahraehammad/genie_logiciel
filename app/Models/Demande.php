@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class Demande extends Model
@@ -57,5 +58,19 @@ class Demande extends Model
     public function reclamations()
     {
         return $this->hasMany(Reclamation::class, 'num_demande', 'num_demande');
+    }
+
+    protected function code(): Attribute
+    {
+        return Attribute::get(function () {
+            $annee = ($this->date_demande ?? now())->format('Y');
+
+            return sprintf('DEM-%s-%04d', $annee, $this->num_demande);
+        });
+    }
+
+    public function verifierConditions(): bool
+    {
+        return true;
     }
 }

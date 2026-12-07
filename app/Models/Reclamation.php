@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class Reclamation extends Model
@@ -40,5 +41,14 @@ class Reclamation extends Model
     public function admin()
     {
         return $this->belongsTo(Administrateur::class, 'id_admin', 'id_admin');
+    }
+
+    protected function code(): Attribute
+    {
+        return Attribute::get(function () {
+            $annee = ($this->date_depot ?? now())->format('Y');
+
+            return sprintf('REC-%s-%04d', $annee, $this->num_reclamation);
+        });
     }
 }
