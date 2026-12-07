@@ -7,6 +7,8 @@ use App\Mail\DemandeEnregistree;
 use App\Models\ConventionStage;
 use App\Models\Demande;
 use App\Models\Etudiant;
+use App\Models\Inscription;
+use App\Models\NoteSemestre;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -23,7 +25,7 @@ class DemandeController extends Controller
     public function create()
     {
         return view('etudiant.demande', [
-            'annees' => $this->annees(),
+            'annees' => $this->annees(Etudiant::find(session('etudiant_id'))),
             'anneeCourante' => Demande::anneeUniversitaireCourante(),
             'niveaux' => self::NIVEAUX,
             'semestres' => self::SEMESTRES,
@@ -143,10 +145,27 @@ class DemandeController extends Controller
         ];
     }
 
-    private function annees(): array
+    private function annees(?Etudiant $etudiant): array
     {
-        $debut = (int) substr(Demande::anneeUniversitaireCourante(), 0, 4);
         $annees = [];
+
+        if ($etudiant) {
+            $annees = Inscription::where('id_etudiant', $etudiant->id_etudiant)
+                ->pluck('annee_universitaire')
+                ->merge(
+                    NoteSemestre::where('id_etudiant', $etudiant->id_etudiant)->pluck('annee_universitaire')
+                )
+                ->unique()
+                ->sortDesc()
+                ->values()
+                ->all();
+        }
+
+        if ($annees) {
+            return $annees;
+        }
+
+        $debut = (int) substr(Demande::anneeUniversitaireCourante(), 0, 4);
 
         for ($a = $debut; $a >= $debut - 4; $a--) {
             $annees[] = $a . '-' . ($a + 1);
@@ -173,7 +192,7 @@ class DemandeController extends Controller
     {
         return [
             'annee_universitaire' => 'Année universitaire',
-            'diplome_niveau' => 'Diplôme ou niveau',
+            'diplome_niveau' => 'Niveau',
             'semestre' => 'Semestre',
             'entreprise_nom' => 'Entreprise (nom)',
             'entreprise_adresse' => 'Entreprise (adresse)',
