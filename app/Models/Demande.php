@@ -3,10 +3,18 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class Demande extends Model
 {
+    public const TYPES = [
+        'attestation_scolarite',
+        'attestation_reussite',
+        'releve_notes',
+        'convention_stage',
+    ];
+
     protected $table = 'demande';
     protected $primaryKey = 'num_demande';
     public $timestamps = false;
@@ -69,8 +77,78 @@ class Demande extends Model
         });
     }
 
+    public static function anneeUniversitaireCourante(): string
+    {
+        $maintenant = now();
+        $debut = $maintenant->month >= 9 ? $maintenant->year : $maintenant->year - 1;
+
+        return $debut . '-' . ($debut + 1);
+    }
+
     public function verifierConditions(): bool
     {
-        return true;
+        return $this->erreurConditions() === null;
+    }
+
+    public function erreurConditions(?array $convention = null): ?string
+    {
+        return match ($this->type_document) {
+            'attestation_scolarite' => $this->erreurScolarite(),
+            'attestation_reussite' => $this->erreurReussite(),
+            'releve_notes' => $this->erreurReleve(),
+            'convention_stage' => $this->erreurConvention($convention),
+            default => 'Type de document inconnu.',
+        };
+    }
+
+    private function erreurScolarite(): ?string
+    {
+        $inscrit = Inscription::where('id_etudiant', $this->id_etudiant)
+            ->where('annee_universitaire', $this->annee_universitaire)
+            ->exists();
+
+        return $inscrit ? null : "Vous n'êtes pas inscrit(e) pour l'année universitaire choisie.";
+    }
+
+    private function erreurReussite(): ?string
+    {
+        $admis = Inscription::where('id_etudiant', $this->id_etudiant)
+            ->where('annee_universitaire', $this->annee_universitaire)
+            ->where('diplome_niveau', $this->diplome_niveau)
+            ->where('resultat', 'admis')
+            ->exists();
+
+        return $admis ? null : "Votre résultat n'est pas « admis » pour l'année et le niveau choisis.";
+    }
+
+    private function erreurReleve(): ?string
+    {
+        $valide = NoteSemestre::where('id_etudiant', $this->id_etudiant)
+            ->where('annee_universitaire', $this->annee_universitaire)
+            ->where('semestre', $this->semestre)
+            ->where('valide', true)
+            ->exists();
+
+        return $valide ? null : "Les notes du semestre choisi ne sont pas validées ou ne sont pas disponibles.";
+    }
+
+    private function erreurConvention(?array $convention): ?string
+    {
+        $convention ??= $this->convention?->only(['date_debut', 'date_fin']);
+
+        $inscrit = Inscription::where('id_etudiant', $this->id_etudiant)
+            ->where('annee_universitaire', self::anneeUniversitaireCourante())
+            ->exists();
+
+        if (! $inscrit) {
+            return "Vous n'êtes pas inscrit(e) pour l'année en cours.";
+        }
+
+        if (empty($convention['date_debut']) || empty($convention['date_fin'])
+            || ! Carbon::parse($convention['date_fin'])->gt(Carbon::parse($convention['date_debut']))) {
+            return 'La date de fin du stage doit être postérieure à la date de début.';
+        }
+
+        return null;
     }
 }
