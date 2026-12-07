@@ -1,3 +1,78 @@
-<div>
-    <!-- People find pleasure in different ways. I find it in keeping my mind clear. - Marcus Aurelius -->
-</div>
+@extends('layouts.app')
+
+@section('titre', 'Faire une réclamation')
+
+@section('contenu')
+@php
+    $motifs = [
+        'retard' => ['Retard', 'Après 7 jours'],
+        'refus' => ['Refus', 'Demande refusée'],
+        'erreur' => ['Erreur', 'Document erroné'],
+    ];
+    $motifChoisi = old('motif', 'retard');
+@endphp
+
+<x-carte titre="Faire une réclamation">
+    <x-erreurs />
+
+    <form method="POST" action="{{ route('etudiant.reclamation.store') }}" novalidate>
+        @csrf
+
+        <div class="mb-3" style="max-width: 420px;">
+            <label class="form-label" for="numero_demande">Numéro de la demande</label>
+            <input type="text" class="form-control" id="numero_demande" name="numero_demande"
+                   value="{{ old('numero_demande') }}" placeholder="DEM-2026-0148" maxlength="30" required>
+        </div>
+
+        <div class="mb-3">
+            <span class="form-label d-block">Motif</span>
+            <div class="chips">
+                @foreach ($motifs as $valeur => [$titre, $detail])
+                    <label class="chip chip--stack {{ $motifChoisi === $valeur ? 'is-active' : '' }}" data-motif>
+                        <input type="radio" name="motif" value="{{ $valeur }}" class="visually-hidden"
+                               @checked($motifChoisi === $valeur)>
+                        <span>{{ $titre }}</span>
+                        <small>{{ $detail }}</small>
+                    </label>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="mb-4" id="bloc-description" hidden>
+            <label class="form-label" for="description">Description de l'erreur (facultatif)</label>
+            <textarea class="form-control" id="description" name="description" rows="4" maxlength="500">{{ old('description') }}</textarea>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <span class="muted">La réponse de l'administrateur vous est envoyée par email.</span>
+            <x-bouton type="submit">Envoyer la réclamation</x-bouton>
+        </div>
+    </form>
+</x-carte>
+@endsection
+
+@push('scripts')
+<script>
+    (function () {
+        var motifs = document.querySelectorAll('[data-motif]');
+        var bloc = document.getElementById('bloc-description');
+        var champ = document.getElementById('description');
+
+        function maj() {
+            var choisi = document.querySelector('input[name="motif"]:checked');
+            var erreur = choisi && choisi.value === 'erreur';
+            bloc.hidden = !erreur;
+            champ.disabled = !erreur;
+            motifs.forEach(function (m) {
+                m.classList.toggle('is-active', m.querySelector('input').checked);
+            });
+        }
+
+        motifs.forEach(function (m) {
+            m.querySelector('input').addEventListener('change', maj);
+        });
+
+        maj();
+    })();
+</script>
+@endpush
