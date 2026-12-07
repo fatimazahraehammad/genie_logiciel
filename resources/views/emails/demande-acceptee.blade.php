@@ -1,12 +1,12 @@
 <x-mail::message>
-# Introduction
+# Demande acceptée
 
-The body of your message.
+Bonjour {{ $demande->etudiant->prenom }} {{ $demande->etudiant->nom }},
 
-<x-mail::button :url="''">
-Button Text
-</x-mail::button>
+Votre demande **{{ $demande->code }}** a été acceptée.
 
-Thanks,<br>
-{{ config('app.name') }}
+Vous trouverez le document en pièce jointe.
+
+Cordialement,<br>
+Service des étudiants - ENSA Tétouan
 </x-mail::message>

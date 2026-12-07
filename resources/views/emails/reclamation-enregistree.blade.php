@@ -1,12 +1,12 @@
 <x-mail::message>
-# Introduction
+# Réclamation enregistrée
 
-The body of your message.
+Bonjour {{ $reclamation->etudiant->prenom }} {{ $reclamation->etudiant->nom }},
 
-<x-mail::button :url="''">
-Button Text
-</x-mail::button>
+Votre réclamation concernant la demande **{{ $reclamation->demande->code }}** a bien été enregistrée.
 
-Thanks,<br>
-{{ config('app.name') }}
+Code de suivi : **{{ $reclamation->code }}**
+
+Cordialement,<br>
+Service des étudiants - ENSA Tétouan
 </x-mail::message>
