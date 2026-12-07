@@ -37,10 +37,15 @@ return [
     |
     */
 
-    'guards' => [
+        'guards' => [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+        ],
+
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'administrateurs',
         ],
     ],
 
@@ -67,6 +72,10 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
+        'administrateurs' => [
+            'driver' => 'eloquent',
+            'model' => \App\Models\Administrateur::class,
+        ],
         // 'users' => [
         //     'driver' => 'database',
         //     'table' => 'users',
