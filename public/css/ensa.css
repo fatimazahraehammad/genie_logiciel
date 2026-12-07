@@ -104,8 +104,7 @@ a { text-decoration: none; }
 }
 .table > :not(caption) > * > * { padding: 16px 12px; vertical-align: middle; }
 .table-hover > tbody > tr:hover > * { --bs-table-bg-state: var(--beige-soft); }
-.table .code { font-weight: 700; }
-
+.table .code { font-weight: 700; white-space: nowrap; }
 .nav-pills { gap: 10px; flex-wrap: wrap; }
 .nav-pills .nav-link {
     border-radius: 999px; border: 1px solid var(--line); background: #fff;
