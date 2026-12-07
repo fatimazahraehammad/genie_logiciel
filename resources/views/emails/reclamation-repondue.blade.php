@@ -1,12 +1,16 @@
 <x-mail::message>
-# Introduction
+# Réponse à votre réclamation
 
-The body of your message.
+Bonjour {{ $reclamation->etudiant->prenom }} {{ $reclamation->etudiant->nom }},
 
-<x-mail::button :url="''">
-Button Text
-</x-mail::button>
+Votre réclamation **{{ $reclamation->code }}** a été traitée.
 
-Thanks,<br>
-{{ config('app.name') }}
+**Réponse :** {{ $reclamation->reponse }}
+
+@if ($avecDocumentCorrige)
+Le document corrigé est joint à cet email.
+@endif
+
+Cordialement,<br>
+Service des étudiants - ENSA Tétouan
 </x-mail::message>

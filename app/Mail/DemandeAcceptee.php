@@ -2,8 +2,9 @@
 
 namespace App\Mail;
 
+use App\Models\Demande;
+use App\Services\DocumentPdfService;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
@@ -14,27 +15,20 @@ class DemandeAcceptee extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /**
-     * Create a new message instance.
-     */
-    public function __construct()
+    public $demande;
+
+    public function __construct(Demande $demande)
     {
-        //
+        $this->demande = $demande;
     }
 
-    /**
-     * Get the message envelope.
-     */
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Demande Acceptee',
+            subject: 'Demande acceptée - ' . $this->demande->code,
         );
     }
 
-    /**
-     * Get the message content definition.
-     */
     public function content(): Content
     {
         return new Content(
@@ -42,13 +36,14 @@ class DemandeAcceptee extends Mailable
         );
     }
 
-    /**
-     * Get the attachments for the message.
-     *
-     * @return array<int, Attachment>
-     */
     public function attachments(): array
     {
-        return [];
+        $demande = $this->demande;
+
+        return [
+            Attachment::fromData(function () use ($demande) {
+                return app(DocumentPdfService::class)->generer($demande);
+            }, $demande->type_document . '.pdf')->withMime('application/pdf'),
+        ];
     }
 }
