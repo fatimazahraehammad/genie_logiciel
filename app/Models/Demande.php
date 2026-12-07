@@ -92,13 +92,51 @@ class Demande extends Model
 
     public function erreurConditions(?array $convention = null): ?string
     {
-        return match ($this->type_document) {
+        $erreur = match ($this->type_document) {
             'attestation_scolarite' => $this->erreurScolarite(),
             'attestation_reussite' => $this->erreurReussite(),
             'releve_notes' => $this->erreurReleve(),
             'convention_stage' => $this->erreurConvention($convention),
             default => 'Type de document inconnu.',
         };
+
+        // Les doublons ne concernent qu'une nouvelle demande
+        if ($erreur || $this->exists) {
+            return $erreur;
+        }
+
+        return $this->erreurDoublon($convention);
+    }
+
+    // Refuse une demande identique déjà en attente ou acceptée
+    private function erreurDoublon(?array $convention): ?string
+    {
+        $requete = self::where('id_etudiant', $this->id_etudiant)
+            ->where('type_document', $this->type_document)
+            ->whereIn('statut', ['en_attente', 'acceptee']);
+
+        match ($this->type_document) {
+            'attestation_scolarite' => $requete->where('annee_universitaire', $this->annee_universitaire),
+            'attestation_reussite' => $requete->where('annee_universitaire', $this->annee_universitaire)
+                ->where('diplome_niveau', $this->diplome_niveau),
+            'releve_notes' => $requete->where('annee_universitaire', $this->annee_universitaire)
+                ->where('semestre', $this->semestre),
+            'convention_stage' => $requete->whereHas('convention', fn ($q) => $q
+                ->whereDate('date_debut', '<=', $convention['date_fin'])
+                ->whereDate('date_fin', '>=', $convention['date_debut'])),
+        };
+
+        $existante = $requete->first();
+
+        if (! $existante) {
+            return null;
+        }
+
+        $debut = $this->type_document === 'convention_stage'
+            ? 'Vous avez déjà une convention de stage sur cette période'
+            : 'Vous avez déjà fait cette demande';
+
+        return $debut . ' (' . $existante->code . ').';
     }
 
     private function erreurScolarite(): ?string
