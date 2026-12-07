@@ -2,8 +2,9 @@
 
 namespace App\Mail;
 
+use App\Models\Reclamation;
+use App\Services\DocumentPdfService;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
@@ -14,27 +15,22 @@ class ReclamationRepondue extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /**
-     * Create a new message instance.
-     */
-    public function __construct()
+    public $reclamation;
+    public $avecDocumentCorrige;
+
+    public function __construct(Reclamation $reclamation, bool $avecDocumentCorrige)
     {
-        //
+        $this->reclamation = $reclamation;
+        $this->avecDocumentCorrige = $avecDocumentCorrige;
     }
 
-    /**
-     * Get the message envelope.
-     */
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Reclamation Repondue',
+            subject: 'Réponse à votre réclamation - ' . $this->reclamation->code,
         );
     }
 
-    /**
-     * Get the message content definition.
-     */
     public function content(): Content
     {
         return new Content(
@@ -42,13 +38,18 @@ class ReclamationRepondue extends Mailable
         );
     }
 
-    /**
-     * Get the attachments for the message.
-     *
-     * @return array<int, Attachment>
-     */
     public function attachments(): array
     {
-        return [];
+        if (!$this->avecDocumentCorrige) {
+            return [];
+        }
+
+        $demande = $this->reclamation->demande;
+
+        return [
+            Attachment::fromData(function () use ($demande) {
+                return app(DocumentPdfService::class)->generer($demande);
+            }, $demande->type_document . '_corrige.pdf')->withMime('application/pdf'),
+        ];
     }
 }

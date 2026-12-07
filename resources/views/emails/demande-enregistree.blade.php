@@ -1,12 +1,14 @@
 <x-mail::message>
-# Introduction
+# Demande enregistrée
 
-The body of your message.
+Bonjour {{ $demande->etudiant->prenom }} {{ $demande->etudiant->nom }},
 
-<x-mail::button :url="''">
-Button Text
-</x-mail::button>
+Votre demande a bien été enregistrée.
 
-Thanks,<br>
-{{ config('app.name') }}
+Code de suivi : **{{ $demande->code }}**
+
+Elle sera traitée dans un délai maximum de 7 jours.
+
+Cordialement,<br>
+Service des étudiants - ENSA Tétouan
 </x-mail::message>
