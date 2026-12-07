@@ -47,5 +47,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/reclamations', [AdminReclamationController::class, 'index'])->name('reclamations');
         Route::post('/reclamations/{reclamation}/repondre', [AdminReclamationController::class, 'repondre'])->name('reclamations.repondre');
+        Route::post('/reclamations/{reclamation}/irrecevable', [AdminReclamationController::class, 'irrecevable'])->name('reclamations.irrecevable');
     });
 });
