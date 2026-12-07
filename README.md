@@ -38,13 +38,20 @@ composer install
 copy .env.example .env
 php artisan key:generate
 ```
-5. Créer les tables et les données de test :
+5. Configurer Mailtrap dans `.env` : `MAIL_MAILER=smtp`, puis `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` et `MAIL_PASSWORD` (valeurs fournies par Mailtrap).
+6. Créer les tables et les données de test :
 ```
 php artisan migrate:fresh --seed
 ```
-6. Lancer l'application :
+7. Lancer l'application :
 ```
 php artisan serve
+```
+
+## Tests
+
+```
+php artisan test
 ```
 
 ## Règles Git
@@ -52,7 +59,7 @@ php artisan serve
 - `main` : version stable, présentée à la fin du projet.
 - `develop` : branche d'intégration du travail de l'équipe.
 - Chaque tâche se fait sur une branche `feature/nom-de-la-tache`, créée depuis `develop`.
-- Aucun push direct sur `main` ni `develop` : tout passe par une pull request vers `develop`, relue et approuvée par au moins une autre personne.
+- Aucun push direct sur `main`. La fusion dans `develop` se fait en local, après `php artisan test`.
 - Avant de commencer : `git checkout develop` puis `git pull`.
 - Messages de commit clairs, par exemple : `feat: formulaire de demande`, `fix: erreur de validation`.
 - Ne jamais commiter le fichier `.env` ni le dossier `vendor/`.
