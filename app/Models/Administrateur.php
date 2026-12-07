@@ -28,7 +28,13 @@ class Administrateur extends Authenticatable
         return $this->mot_de_passe;
     }
 
-    // La table n'a pas de colonne remember_token : on desactive cette fonction
+    // Nom de la colonne du mot de passe 
+    public function getAuthPasswordName()
+    {
+        return 'mot_de_passe';
+    }
+
+    
     public function getRememberTokenName()
     {
         return '';

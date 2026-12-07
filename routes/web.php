@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AdminAuthenticate;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Etudiant\IdentificationController;
@@ -41,17 +42,20 @@ Route::post('/suivi', [SuiviController::class, 'rechercher'])->name('etudiant.su
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::middleware(AdminAuthenticate::class)->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    Route::get('/demandes', [AdminDemandeController::class, 'index'])->name('demandes');
-    Route::get('/demandes/{demande}/telecharger', [AdminDemandeController::class, 'telecharger'])->name('demandes.telecharger');
-    Route::post('/demandes/{demande}/valider', [AdminDemandeController::class, 'valider'])->name('demandes.valider');
-    Route::post('/demandes/{demande}/refuser', [AdminDemandeController::class, 'refuser'])->name('demandes.refuser');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/historique', [HistoriqueController::class, 'index'])->name('historique');
+        Route::get('/demandes', [AdminDemandeController::class, 'index'])->name('demandes');
+        Route::get('/demandes/{demande}/telecharger', [AdminDemandeController::class, 'telecharger'])->name('demandes.telecharger');
+        Route::post('/demandes/{demande}/valider', [AdminDemandeController::class, 'valider'])->name('demandes.valider');
+        Route::post('/demandes/{demande}/refuser', [AdminDemandeController::class, 'refuser'])->name('demandes.refuser');
 
-    Route::get('/reclamations', [AdminReclamationController::class, 'index'])->name('reclamations');
-    Route::post('/reclamations/{reclamation}/repondre', [AdminReclamationController::class, 'repondre'])->name('reclamations.repondre');
+        Route::get('/historique', [HistoriqueController::class, 'index'])->name('historique');
+
+        Route::get('/reclamations', [AdminReclamationController::class, 'index'])->name('reclamations');
+        Route::post('/reclamations/{reclamation}/repondre', [AdminReclamationController::class, 'repondre'])->name('reclamations.repondre');
+    });
 });
