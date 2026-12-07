@@ -25,7 +25,10 @@ class ReclamationController extends Controller
 
     public function repondre(Request $request, int $id)
     {
-        $request->validate(['reponse' => 'required|string']);
+        $request->validate(
+        ['reponse' => 'required|string'],
+        ['reponse.required' => 'Veuillez écrire une réponse.']
+        );
 
         $reclamation = $this->reclamationsDuService()
             ->where('num_reclamation', $id)->firstOrFail();

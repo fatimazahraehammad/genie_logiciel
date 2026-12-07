@@ -5,7 +5,6 @@
 @section('contenu')
     <h1 class="h3 mb-4">Réclamations</h1>
 
-    @if(session('succes')) <div class="alert alert-success">{{ session('succes') }}</div> @endif
     @if(session('erreur')) <div class="alert alert-danger">{{ session('erreur') }}</div> @endif
 
     <div class="row g-4">
