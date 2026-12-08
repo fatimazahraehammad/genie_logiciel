@@ -39,7 +39,7 @@
             background: linear-gradient(160deg, #8a6a50 0%, #5a4030 100%);
             @if (file_exists(public_path('images/admin-login.jpg')))
             background-image: url('{{ asset('images/admin-login.jpg') }}');
-            background-size: cover; background-position: center;
+            background-size: cover; background-position: left bottom;
             @endif
             box-shadow: 0 18px 40px rgba(0, 0, 0, .25);
         }
@@ -121,15 +121,18 @@
         </div>
 
         <div class="photo">
-            <div class="badge">
-                <span class="badge__icone">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
-                </span>
-                <div>
-                    <strong>Demandes traitées</strong>
-                    <span>Scolarité et Stage</span>
+            {{-- Le badge est déjà dessiné dans la photo : on ne l'ajoute que sans photo --}}
+            @unless (file_exists(public_path('images/admin-login.jpg')))
+                <div class="badge">
+                    <span class="badge__icone">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+                    </span>
+                    <div>
+                        <strong>Demandes traitées</strong>
+                        <span>Scolarité et Stage</span>
+                    </div>
                 </div>
-            </div>
+            @endunless
         </div>
 
         <div class="accroche">
