@@ -16,6 +16,17 @@ class Administrateur extends Authenticatable
         'nom',
         'prenom',
         'service',
+        'email',
+        'actif',
+    ];
+
+    // Un nouveau compte est actif par défaut
+    protected $attributes = [
+        'actif' => true,
+    ];
+
+    protected $casts = [
+        'actif' => 'boolean',
     ];
 
     protected $hidden = [

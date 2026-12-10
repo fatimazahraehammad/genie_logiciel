@@ -36,6 +36,14 @@ class DatabaseSeeder extends Seeder
             'service' => 'stage',
         ]);
 
+        Administrateur::create([
+            'login' => 'super_admin',
+            'mot_de_passe' => Hash::make('admin123'),
+            'nom' => 'Admin',
+            'prenom' => 'Super',
+            'service' => 'super_admin',
+        ]);
+
         $e1 = Etudiant::create([
             'nom' => 'Amrani',
             'prenom' => 'Sara',
