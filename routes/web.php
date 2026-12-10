@@ -12,6 +12,9 @@ use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DemandeController as AdminDemandeController;
 use App\Http\Controllers\Admin\HistoriqueController;
+use App\Http\Controllers\Admin\EmployeController;
+use App\Http\Controllers\Admin\EmployeFormController;
+use App\Http\Controllers\Admin\EmployeStatutController;
 use App\Http\Controllers\Admin\ReclamationController as AdminReclamationController;
 
 Route::get('/', [IdentificationController::class, 'index'])->name('etudiant.identification');
@@ -48,5 +51,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/reclamations', [AdminReclamationController::class, 'index'])->name('reclamations');
         Route::post('/reclamations/{reclamation}/repondre', [AdminReclamationController::class, 'repondre'])->name('reclamations.repondre');
         Route::post('/reclamations/{reclamation}/irrecevable', [AdminReclamationController::class, 'irrecevable'])->name('reclamations.irrecevable');
+
+        // Gestion des employés (Super admin)
+        Route::middleware('super.admin')->group(function () {
+            Route::get('/employes', [EmployeController::class, 'index'])->name('employes');
+            Route::post('/employes', [EmployeFormController::class, 'store'])->name('employes.store');
+            Route::put('/employes/{employe}', [EmployeFormController::class, 'update'])->name('employes.update');
+            Route::patch('/employes/{employe}/statut', [EmployeStatutController::class, 'changer'])->name('employes.statut');
+        });
     });
 });
