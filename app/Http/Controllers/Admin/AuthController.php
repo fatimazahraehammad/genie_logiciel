@@ -22,7 +22,7 @@ class AuthController extends Controller
         $donnees = $request->validate([
             'login' => ['required', 'string'],
             'password' => ['required', 'string'],
-            'service' => ['required', 'in:scolarite,stage'],
+            'service' => ['required', 'in:scolarite,stage,super_admin'],
         ]);
 
         // Le login, le mot de passe ET le service doivent correspondre au même admin
