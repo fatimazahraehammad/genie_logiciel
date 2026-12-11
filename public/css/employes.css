@@ -1,0 +1,14 @@
+/* Boutons de filtre */
+.emp-filtres a.chip { text-decoration: none; }
+
+/* Tableau */
+.emp-table > thead > tr > th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.emp-table td { white-space: nowrap; }
+.emp-table .btn-sm { padding: .5rem 1rem; border-radius: 12px; }
+
+/* Ligne de l'employé en cours de modification */
+.emp-table .emp-ligne-active > * { --bs-table-bg-state: var(--beige-soft); }
+
+/* Badges Actif / Désactivé */
+.emp-badge { min-width: 76px; }
+.emp-badge.pill-wait { background: #ece3d9; color: var(--muted); }

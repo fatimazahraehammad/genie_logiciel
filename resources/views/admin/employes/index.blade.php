@@ -2,6 +2,10 @@
 
 @section('titre', 'Employés')
 
+@push('styles')
+    <link href="{{ asset('css/employes.css') }}" rel="stylesheet">
+@endpush
+
 @section('contenu')
     {{-- Boutons de filtre --}}
     <div class="chips emp-filtres mb-4">
