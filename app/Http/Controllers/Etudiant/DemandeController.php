@@ -16,8 +16,6 @@ use Illuminate\Validation\Rule;
 
 class DemandeController extends Controller
 {
-    private const NIVEAUX = ['CP1', 'CP2', '3eme annee', '4eme annee', '5eme annee'];
-
     private const SEMESTRES = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10'];
 
     private const TYPES_STAGE = ['PFE', 'PFA', 'initiation', 'autre'];
@@ -28,7 +26,7 @@ class DemandeController extends Controller
             'etudiant' => Etudiant::find(session('etudiant_id')),
             'annees' => $this->annees(Etudiant::find(session('etudiant_id'))),
             'anneeCourante' => Demande::anneeUniversitaireCourante(),
-            'niveaux' => self::NIVEAUX,
+            'niveaux' => $this->niveaux(Etudiant::find(session('etudiant_id'))),
             'semestres' => self::SEMESTRES,
             'typesStage' => self::TYPES_STAGE,
         ]);
@@ -50,7 +48,7 @@ class DemandeController extends Controller
             ['type_document.required' => 'Choisissez le type de document.', 'type_document.in' => 'Type de document invalide.']
         )['type_document'];
 
-        $donnees = $request->validate($this->regles($type), $this->messages(), $this->noms());
+        $donnees = $request->validate($this->regles($type, $this->niveaux($etudiant)), $this->messages(), $this->noms());
 
         $champsDemande = ['id_etudiant' => $etudiant->id_etudiant, 'type_document' => $type];
 
@@ -97,7 +95,7 @@ class DemandeController extends Controller
         return redirect()->route('etudiant.demande')->with('succes', $message);
     }
 
-    private function regles(string $type): array
+    private function regles(string $type, array $niveaux): array
     {
         $annee = ['required', 'string', 'regex:/^\d{4}-\d{4}$/'];
 
@@ -107,7 +105,7 @@ class DemandeController extends Controller
             ],
             'attestation_reussite' => [
                 'annee_universitaire' => $annee,
-                'diplome_niveau' => ['required', Rule::in(self::NIVEAUX)],
+                'diplome_niveau' => ['required', Rule::in($niveaux)],
             ],
             'releve_notes' => [
                 'annee_universitaire' => $annee,
@@ -144,6 +142,21 @@ class DemandeController extends Controller
             'date_fin' => $donnees['date_fin'],
             'encadrant_pedagogique' => $donnees['encadrant_pedagogique'],
         ];
+    }
+
+    // Niveaux des inscriptions de l'étudiant (sans doublon, année la plus récente d'abord)
+    private function niveaux(?Etudiant $etudiant): array
+    {
+        if (! $etudiant) {
+            return [];
+        }
+
+        return Inscription::where('id_etudiant', $etudiant->id_etudiant)
+            ->orderByDesc('annee_universitaire')
+            ->pluck('diplome_niveau')
+            ->unique()
+            ->values()
+            ->all();
     }
 
     private function annees(?Etudiant $etudiant): array
