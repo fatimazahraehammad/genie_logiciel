@@ -48,7 +48,8 @@ class ReclamationController extends Controller
 
         $demande = Demande::find((int) $correspondance[1]);
 
-        if (! $demande) {
+        // Une demande inconnue ou qui appartient à un autre étudiant est refusée (même message : on ne révèle rien)
+        if (! $demande || (int) $demande->id_etudiant !== (int) $etudiant->id_etudiant) {
             return back()->withInput()->with('erreur', 'Aucune demande ne porte ce numéro.');
         }
 
