@@ -1,17 +1,23 @@
 @php
-    // Administrateur connecté (le nom du guard est choisi par Ahlame : on essaie les cas courants).
-    $admin = null;
-    foreach ([null, 'admin', 'administrateur'] as $garde) {
-        try { $admin = auth($garde)->user(); } catch (\Throwable $e) { $admin = null; }
-        if ($admin) { break; }
-    }
+    // Administrateur connecté (guard "admin")
+    $admin = \Illuminate\Support\Facades\Auth::guard('admin')->user();
     $service = $admin->service ?? 'scolarite';
+    $estSuperAdmin = $service === 'super_admin';
     $estStage = $service === 'stage';
-    $nomService = $estStage ? 'Service de stage' : 'Service de scolarité';
-    $nomAdmin = $estStage ? 'Admin Stage' : 'Admin Scolarité';
-    $description = $estStage
-        ? 'Vous traitez les conventions de stage de vos étudiants.'
-        : 'Vous traitez les attestations de scolarité, attestations de réussite et relevés de notes.';
+
+    if ($estSuperAdmin) {
+        $nomService = 'Super administrateur';
+        $nomAdmin = 'Super Admin';
+        $description = 'Vous ajoutez et gérez les employés des services Scolarité et Stage.';
+    } elseif ($estStage) {
+        $nomService = 'Service de stage';
+        $nomAdmin = 'Admin Stage';
+        $description = 'Vous traitez les conventions de stage de vos étudiants.';
+    } else {
+        $nomService = 'Service de scolarité';
+        $nomAdmin = 'Admin Scolarité';
+        $description = 'Vous traitez les attestations de scolarité, attestations de réussite et relevés de notes.';
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -31,27 +37,34 @@
 <div class="admin-shell">
 
     <aside class="admin-sidebar">
-        <x-brand :href="route('admin.dashboard')" class="text-white" />
+        <x-brand :href="$estSuperAdmin ? route('admin.employes') : route('admin.dashboard')" class="text-white" />
 
         <div class="service-tag">{{ $nomService }}</div>
 
         <nav class="side-nav">
-            <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                Dashboard
-            </a>
-            <a href="{{ route('admin.demandes') }}" class="{{ request()->routeIs('admin.demandes*') ? 'is-active' : '' }}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
-                Demandes
-            </a>
-            <a href="{{ route('admin.historique') }}" class="{{ request()->routeIs('admin.historique*') ? 'is-active' : '' }}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                Historique
-            </a>
-            <a href="{{ route('admin.reclamations') }}" class="{{ request()->routeIs('admin.reclamations*') ? 'is-active' : '' }}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>
-                Réclamations
-            </a>
+            @if ($estSuperAdmin)
+                <a href="{{ route('admin.employes') }}" class="{{ request()->routeIs('admin.employes*') ? 'is-active' : '' }}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
+                    Employés
+                </a>
+            @else
+                <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    Dashboard
+                </a>
+                <a href="{{ route('admin.demandes') }}" class="{{ request()->routeIs('admin.demandes*') ? 'is-active' : '' }}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+                    Demandes
+                </a>
+                <a href="{{ route('admin.historique') }}" class="{{ request()->routeIs('admin.historique*') ? 'is-active' : '' }}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    Historique
+                </a>
+                <a href="{{ route('admin.reclamations') }}" class="{{ request()->routeIs('admin.reclamations*') ? 'is-active' : '' }}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>
+                    Réclamations
+                </a>
+            @endif
         </nav>
 
         <div class="side-user">

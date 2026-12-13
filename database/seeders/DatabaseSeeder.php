@@ -44,6 +44,28 @@ class DatabaseSeeder extends Seeder
             'service' => 'super_admin',
         ]);
 
+        // Employés de test pour la page "Employés" du Super admin (mot de passe : admin123)
+        $employes = [
+            ['nkabbaj', 'Kabbaj', 'Nadia', 'nadia.kabbaj@ensa.test.ma', 'scolarite', true],
+            ['ramrani', 'Amrani', 'Rachid', 'rachid.amrani@ensa.test.ma', 'stage', true],
+            ['sbouzid', 'Bouzid', 'Sara', 'sara.bouzid@ensa.test.ma', 'scolarite', true],
+            ['otahiri', 'Tahiri', 'Omar', 'omar.tahiri@ensa.test.ma', 'stage', false],
+            ['hfassi', 'Fassi', 'Hind', 'hind.fassi@ensa.test.ma', 'scolarite', false],
+            ['ybenjelloun', 'Benjelloun', 'Youssef', 'youssef.benjelloun@ensa.test.ma', 'stage', true],
+        ];
+
+        foreach ($employes as [$login, $nom, $prenom, $email, $service, $actif]) {
+            Administrateur::create([
+                'login' => $login,
+                'mot_de_passe' => Hash::make('admin123'),
+                'nom' => $nom,
+                'prenom' => $prenom,
+                'email' => $email,
+                'service' => $service,
+                'actif' => $actif,
+            ]);
+        }
+
         $e1 = Etudiant::create([
             'nom' => 'Amrani',
             'prenom' => 'Sara',
