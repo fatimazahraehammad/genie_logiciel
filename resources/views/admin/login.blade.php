@@ -167,8 +167,9 @@
                         <span class="service">Stage</span>
                     </label>
                     <label>
-                        <input type="radio" name="service" value="super_admin" disabled>
-                        <span class="service service--off">Super admin</span>
+                        <input type="radio" name="service" value="super_admin" {{ old('service') === 'super_admin' ? 'checked' : '' }}>
+
+                        <span class="service">Super admin</span>
                     </label>
                 </div>
 

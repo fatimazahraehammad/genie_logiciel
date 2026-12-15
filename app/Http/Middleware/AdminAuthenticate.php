@@ -11,8 +11,27 @@ class AdminAuthenticate
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! Auth::guard('admin')->check()) {
+        $admin = Auth::guard('admin')->user();
+
+        // Pas connecté
+        if (! $admin) {
             return redirect()->route('admin.login');
+        }
+
+        // Compte désactivé (même s'il était déjà connecté) : déconnexion immédiate
+        if (! $admin->actif) {
+            Auth::guard('admin')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('admin.login')
+                ->with('erreur', 'Votre compte a été désactivé. Contactez le Super admin.');
+        }
+
+        // Le Super admin n'a accès qu'à la gestion des employés (et à la déconnexion)
+        if ($admin->service === 'super_admin' && ! $request->routeIs('admin.employes*', 'admin.logout')) {
+            abort(403, 'Le Super admin gère seulement les employés.');
         }
 
         return $next($request);

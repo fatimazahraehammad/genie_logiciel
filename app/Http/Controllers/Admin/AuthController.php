@@ -3,15 +3,20 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Administrateur;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
     public function showLogin()
     {
-        if (Auth::guard('admin')->check()) {
-            return redirect()->route('admin.dashboard');
+        $admin = Auth::guard('admin')->user();
+
+        // Déjà connecté (et compte actif) : on va directement à la bonne page
+        if ($admin && $admin->actif) {
+            return redirect()->route($this->destination($admin));
         }
 
         return view('admin.login');
@@ -25,11 +30,24 @@ class AuthController extends Controller
             'service' => ['required', 'in:scolarite,stage,super_admin'],
         ]);
 
-        // Le login, le mot de passe ET le service doivent correspondre au même admin
+        // Compte désactivé : on le dit seulement si le mot de passe est correct,
+        
+        $compte = Administrateur::where('login', $donnees['login'])
+            ->where('service', $donnees['service'])
+            ->first();
+
+        if ($compte && ! $compte->actif && Hash::check($donnees['password'], $compte->mot_de_passe)) {
+            return back()
+                ->withInput($request->only('login', 'service'))
+                ->with('erreur', 'Ce compte est désactivé. Contactez le Super admin.');
+        }
+
+        // Le login, le mot de passe, le service ET un compte actif doivent correspondre
         $ok = Auth::guard('admin')->attempt([
             'login' => $donnees['login'],
             'password' => $donnees['password'],
             'service' => $donnees['service'],
+            'actif' => true,
         ]);
 
         if (! $ok) {
@@ -40,7 +58,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('admin.dashboard');
+        return redirect()->route($this->destination(Auth::guard('admin')->user()));
     }
 
     public function logout(Request $request)
@@ -50,5 +68,11 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('admin.login');
+    }
+
+    /** Page d'accueil selon le rôle : Employés pour le Super admin, Dashboard pour les autres. */
+    private function destination(Administrateur $admin): string
+    {
+        return $admin->service === 'super_admin' ? 'admin.employes' : 'admin.dashboard';
     }
 }
