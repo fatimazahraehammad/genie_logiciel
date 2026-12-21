@@ -37,12 +37,16 @@
 <div class="admin-shell">
 
     <aside class="admin-sidebar">
-        <x-brand :href="$estSuperAdmin ? route('admin.employes') : route('admin.dashboard')" class="text-white" />
-
+<x-brand :href="$estSuperAdmin ? route('admin.superadmin.dashboard') : route('admin.dashboard')" class="text-white" />
         <div class="service-tag">{{ $nomService }}</div>
 
         <nav class="side-nav">
             @if ($estSuperAdmin)
+
+             <a href="{{ route('admin.superadmin.dashboard') }}" class="{{ request()->routeIs('admin.superadmin.dashboard') ? 'is-active' : '' }}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    Dashboard
+                </a>
                 <a href="{{ route('admin.employes') }}" class="{{ request()->routeIs('admin.employes*') ? 'is-active' : '' }}">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
                     Employés
