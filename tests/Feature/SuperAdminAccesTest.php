@@ -34,13 +34,13 @@ class SuperAdminAccesTest extends TestCase
 
     // ---------- Connexion ----------
 
-    public function test_le_super_admin_se_connecte_et_arrive_sur_la_page_employes(): void
+    public function test_le_super_admin_se_connecte_et_arrive_sur_son_dashboard(): void
     {
         $this->admin('super_admin');
 
         $reponse = $this->connexion('admin_super_admin', 'super_admin');
 
-        $reponse->assertRedirect(route('admin.employes'));
+        $reponse->assertRedirect(route('admin.superadmin.dashboard'));
         $this->assertAuthenticated('admin');
     }
 
