@@ -21,13 +21,13 @@ class SuperAdminMenuTest extends TestCase
             'service' => $service,
         ]);
     }
-
-    public function test_le_super_admin_voit_seulement_le_menu_employes(): void
+    public function test_le_super_admin_voit_seulement_les_menus_dashboard_et_employes(): void
     {
         $reponse = $this->actingAs($this->admin('super_admin'), 'admin')
             ->get(route('admin.employes'));
 
         $reponse->assertOk();
+        $reponse->assertSee('href="' . route('admin.superadmin.dashboard') . '"', false);
         $reponse->assertSee('href="' . route('admin.employes') . '"', false);
         $reponse->assertDontSee('href="' . route('admin.dashboard') . '"', false);
         $reponse->assertDontSee('href="' . route('admin.demandes') . '"', false);
@@ -59,6 +59,7 @@ class SuperAdminMenuTest extends TestCase
         $reponse->assertSee('href="' . route('admin.historique') . '"', false);
         $reponse->assertSee('href="' . route('admin.reclamations') . '"', false);
         $reponse->assertDontSee('href="' . route('admin.employes') . '"', false);
+        $reponse->assertDontSee('href="' . route('admin.superadmin.dashboard') . '"', false);
         $reponse->assertSee('Bonjour, Admin Scolarité');
         $reponse->assertDontSee('Bonjour, Super Admin');
     }
