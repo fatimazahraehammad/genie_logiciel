@@ -29,8 +29,8 @@ class AdminAuthenticate
                 ->with('erreur', 'Votre compte a été désactivé. Contactez le Super admin.');
         }
 
-        // Le Super admin n'a accès qu'à la gestion des employés (et à la déconnexion)
-        if ($admin->service === 'super_admin' && ! $request->routeIs('admin.employes*', 'admin.logout')) {
+              // Le Super admin n'a accès qu'à son dashboard, à la gestion des employés et à la déconnexion
+        if ($admin->service === 'super_admin' && ! $request->routeIs('admin.superadmin*', 'admin.employes*', 'admin.logout')) {
             abort(403, 'Le Super admin gère seulement les employés.');
         }
 

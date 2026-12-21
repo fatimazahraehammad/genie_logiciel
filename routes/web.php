@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\EmployeController;
 use App\Http\Controllers\Admin\EmployeFormController;
 use App\Http\Controllers\Admin\EmployeStatutController;
 use App\Http\Controllers\Admin\ReclamationController as AdminReclamationController;
+use App\Http\Controllers\Admin\SuperAdminDashboardController;
 
 Route::get('/', [IdentificationController::class, 'index'])->name('etudiant.identification');
 Route::post('/identification', [IdentificationController::class, 'verifier'])->name('etudiant.verifier');
@@ -52,8 +53,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/reclamations/{reclamation}/repondre', [AdminReclamationController::class, 'repondre'])->name('reclamations.repondre');
         Route::post('/reclamations/{reclamation}/irrecevable', [AdminReclamationController::class, 'irrecevable'])->name('reclamations.irrecevable');
 
-        // Gestion des employés (Super admin)
+           // Dashboard et gestion des employés (Super admin)
         Route::middleware('super.admin')->group(function () {
+            Route::get('/superadmin/dashboard', [SuperAdminDashboardController::class, 'index'])->name('superadmin.dashboard');
             Route::get('/employes', [EmployeController::class, 'index'])->name('employes');
             Route::post('/employes', [EmployeFormController::class, 'store'])->name('employes.store');
             Route::put('/employes/{employe}', [EmployeFormController::class, 'update'])->name('employes.update');

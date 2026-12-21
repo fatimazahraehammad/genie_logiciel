@@ -70,9 +70,9 @@ class AuthController extends Controller
         return redirect()->route('admin.login');
     }
 
-    /** Page d'accueil selon le rôle : Employés pour le Super admin, Dashboard pour les autres. */
+    /** Page d'accueil selon le rôle : dashboard du Super admin, ou dashboard du service pour les autres. */
     private function destination(Administrateur $admin): string
     {
-        return $admin->service === 'super_admin' ? 'admin.employes' : 'admin.dashboard';
+        return $admin->service === 'super_admin' ? 'admin.superadmin.dashboard' : 'admin.dashboard';
     }
 }
