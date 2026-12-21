@@ -8,7 +8,8 @@ class Administrateur extends Authenticatable
 {
     protected $table = 'administrateur';
     protected $primaryKey = 'id_admin';
-    public $timestamps = false;
+      // created_at / updated_at : utilisés par le dashboard du Super admin
+    public $timestamps = true;
 
     protected $fillable = [
         'login',
