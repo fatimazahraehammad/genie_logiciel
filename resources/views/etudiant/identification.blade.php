@@ -11,5 +11,10 @@
 @section('contenu')
     @include('etudiant.partials.hero')
     @include('etudiant.partials.identification-carte', ['etudiant' => null])
-    @include('etudiant.partials.options', ['etudiant' => null])
+    <div id="options-bloquees">
+        @include('etudiant.partials.options', ['etudiant' => null])
+    </div>
+    <div id="options-ouvertes" hidden>
+        @include('etudiant.partials.options', ['etudiant' => true])
+    </div>
 @endsection
