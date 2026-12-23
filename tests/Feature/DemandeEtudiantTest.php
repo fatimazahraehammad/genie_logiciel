@@ -2,18 +2,29 @@
 
 namespace Tests\Feature;
 
-use App\Mail\DemandeEnregistree;
 use App\Models\Demande;
 use App\Models\Etudiant;
 use App\Models\Inscription;
 use App\Models\NoteSemestre;
+use App\Services\MailService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class DemandeEtudiantTest extends TestCase
 {
     use RefreshDatabase;
+
+    private $mail;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Faux MailService : aucun vrai email n'est envoyé pendant les tests
+        $this->mail = $this->mock(MailService::class, function ($mock) {
+            $mock->shouldReceive('envoyer')->andReturn(true);
+        });
+    }
 
     private function etudiant(string $apogee, string $email): Etudiant
     {
@@ -75,7 +86,6 @@ class DemandeEtudiantTest extends TestCase
 
     public function test_attestation_de_reussite_acceptee_pour_un_niveau_de_l_etudiant(): void
     {
-        Mail::fake();
         $sara = $this->sara();
 
         $reponse = $this->identifie($sara)->post(route('etudiant.demande.store'), [
@@ -92,13 +102,36 @@ class DemandeEtudiantTest extends TestCase
             'diplome_niveau' => 'GI1',
             'statut' => 'en_attente',
         ]);
-        Mail::assertSent(DemandeEnregistree::class);
+
+        // Un seul email, envoyé à Sara, avec la bonne vue
+        $this->mail->shouldHaveReceived('envoyer')
+            ->once()
+            ->with('sara@etu.test.ma', \Mockery::any(), 'emails.demande-enregistree', \Mockery::any());
+    }
+
+    public function test_la_demande_est_enregistree_meme_si_l_email_echoue(): void
+    {
+        // Ici l'envoi échoue : la demande doit quand même être enregistrée
+        $this->mock(MailService::class, function ($mock) {
+            $mock->shouldReceive('envoyer')->andReturn(false);
+        });
+        $sara = $this->sara();
+
+        $reponse = $this->identifie($sara)->post(route('etudiant.demande.store'), [
+            'type_document' => 'attestation_scolarite',
+            'annee_universitaire' => '2026-2027',
+        ]);
+
+        $reponse->assertRedirect(route('etudiant.demande'));
+        $reponse->assertSessionHas('succes', fn ($message) => str_contains($message, 'pas pu être envoyé'));
+        $this->assertDatabaseHas('demande', [
+            'id_etudiant' => $sara->id_etudiant,
+            'type_document' => 'attestation_scolarite',
+        ]);
     }
 
     public function test_attestation_de_reussite_refusee_pour_un_niveau_inconnu_de_l_etudiant(): void
     {
-        Mail::fake();
-
         $reponse = $this->identifie($this->sara())->post(route('etudiant.demande.store'), [
             'type_document' => 'attestation_reussite',
             'annee_universitaire' => '2025-2026',
@@ -107,12 +140,11 @@ class DemandeEtudiantTest extends TestCase
 
         $reponse->assertSessionHasErrors('diplome_niveau');
         $this->assertDatabaseCount('demande', 0);
-        Mail::assertNothingSent();
+        $this->mail->shouldNotHaveReceived('envoyer');
     }
 
     public function test_attestation_de_reussite_refusee_pour_le_niveau_d_un_autre_etudiant(): void
     {
-        Mail::fake();
         $sara = $this->sara();
         $autre = $this->etudiant('20250002', 'youssef@etu.test.ma');
         $this->inscrire($autre, '2025-2026', 'GC1', 'admis');
@@ -140,8 +172,6 @@ class DemandeEtudiantTest extends TestCase
 
     public function test_attestation_de_reussite_refusee_si_le_resultat_n_est_pas_admis(): void
     {
-        Mail::fake();
-
         // GI2 existe bien dans les inscriptions de Sara, mais le résultat est « en cours »
         $reponse = $this->identifie($this->sara())->post(route('etudiant.demande.store'), [
             'type_document' => 'attestation_reussite',
@@ -151,12 +181,11 @@ class DemandeEtudiantTest extends TestCase
 
         $reponse->assertSessionHas('erreur');
         $this->assertDatabaseCount('demande', 0);
-        Mail::assertNothingSent();
+        $this->mail->shouldNotHaveReceived('envoyer');
     }
 
     public function test_attestation_de_reussite_en_double_est_refusee(): void
     {
-        Mail::fake();
         $sara = $this->sara();
         $donnees = [
             'type_document' => 'attestation_reussite',
@@ -173,7 +202,6 @@ class DemandeEtudiantTest extends TestCase
 
     public function test_attestation_de_scolarite_acceptee(): void
     {
-        Mail::fake();
         $sara = $this->sara();
 
         $reponse = $this->identifie($sara)->post(route('etudiant.demande.store'), [
@@ -202,7 +230,6 @@ class DemandeEtudiantTest extends TestCase
 
     public function test_releve_de_notes_accepte_si_le_semestre_est_valide(): void
     {
-        Mail::fake();
         $sara = $this->sara();
         NoteSemestre::create([
             'id_etudiant' => $sara->id_etudiant,
@@ -245,7 +272,6 @@ class DemandeEtudiantTest extends TestCase
 
     public function test_convention_de_stage_acceptee(): void
     {
-        Mail::fake();
         $sara = $this->sara();
 
         // La convention exige une inscription pour l'année en cours (le test ne dépend pas de la date du jour)

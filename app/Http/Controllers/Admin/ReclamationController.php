@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Mail\ReclamationRepondue;
 use App\Models\Reclamation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
+use App\Services\DocumentPdfService;
+use App\Services\MailService;
 
 class ReclamationController extends Controller
 {
@@ -47,10 +47,12 @@ class ReclamationController extends Controller
             'id_admin'     => auth('admin')->id(), 
         ]);
 
-        Mail::to($reclamation->etudiant->email)
-            ->send(new ReclamationRepondue($reclamation, $avecDoc));
+              $envoye = $this->envoyerReponse($reclamation, $avecDoc);
 
-        return redirect()->route('admin.reclamations')->with('succes', 'Réponse envoyée.');
+        return redirect()->route('admin.reclamations')->with(
+            'succes',
+            $envoye ? 'Réponse envoyée.' : 'Réponse enregistrée, mais l’email n’a pas pu être envoyé.'
+        );
     }
 
     public function irrecevable(int $id)
@@ -69,13 +71,31 @@ class ReclamationController extends Controller
             'id_admin'     => auth('admin')->id(),
         ]);
 
-        Mail::to($reclamation->etudiant->email)
-            ->send(new ReclamationRepondue($reclamation, false));
+               $envoye = $this->envoyerReponse($reclamation, false);
 
-        return redirect()->route('admin.reclamations')->with('succes', 'Réclamation marquée irrecevable.');
+        return redirect()->route('admin.reclamations')->with(
+            'succes',
+            $envoye ? 'Réclamation marquée irrecevable.' : 'Réclamation marquée irrecevable, mais l’email n’a pas pu être envoyé.'
+        );
     }
+        private function envoyerReponse(Reclamation $reclamation, bool $avecDocumentCorrige): bool
+    {
+        $demande = $reclamation->demande;
 
-    // Le SEUL endroit où on filtre par service
+        $pieces = $avecDocumentCorrige ? [[
+            'nom'     => $demande->type_document . '_corrige.pdf',
+            'contenu' => fn () => app(DocumentPdfService::class)->generer($demande),
+        ]] : [];
+
+        return app(MailService::class)->envoyer(
+            $reclamation->etudiant->email,
+            'Réponse à votre réclamation - ' . $reclamation->code,
+            'emails.reclamation-repondue',
+            ['reclamation' => $reclamation, 'avecDocumentCorrige' => $avecDocumentCorrige],
+            $pieces
+        );
+    }  
+
     private function reclamationsDuService()
     {
         $query = Reclamation::with(['etudiant', 'demande'])

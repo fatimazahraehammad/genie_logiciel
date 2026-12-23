@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Etudiant;
 
 use App\Http\Controllers\Controller;
-use App\Mail\DemandeEnregistree;
 use App\Models\ConventionStage;
 use App\Models\Demande;
 use App\Models\Etudiant;
@@ -11,8 +10,8 @@ use App\Models\Inscription;
 use App\Models\NoteSemestre;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use App\Services\MailService;
 
 class DemandeController extends Controller
 {
@@ -78,14 +77,12 @@ class DemandeController extends Controller
 
         $demande->refresh();
 
-        $emailEnvoye = true;
-
-        try {
-            Mail::to($etudiant->email)->send(new DemandeEnregistree($demande));
-        } catch (\Throwable $e) {
-            report($e);
-            $emailEnvoye = false;
-        }
+        $emailEnvoye = app(MailService::class)->envoyer(
+            $etudiant->email,
+            'Demande enregistrée - ' . $demande->code,
+            'emails.demande-enregistree',
+            ['demande' => $demande]
+        );
 
         $message = 'Votre demande a été enregistrée. Code de suivi : ' . $demande->code . '. ';
         $message .= $emailEnvoye
