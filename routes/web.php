@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\SuperAdminDashboardController;
 
 Route::get('/', [IdentificationController::class, 'index'])->name('etudiant.identification');
 Route::post('/identification', [IdentificationController::class, 'verifier'])->name('etudiant.verifier');
+Route::post('/identification/auto', [IdentificationController::class, 'verifierAuto'])->name('etudiant.verifier.auto');
 Route::get('/accueil', [IdentificationController::class, 'accueil'])->name('etudiant.accueil');
 
 Route::middleware('etudiant.identifie')->group(function () {

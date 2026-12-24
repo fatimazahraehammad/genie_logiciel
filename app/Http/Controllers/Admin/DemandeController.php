@@ -31,23 +31,20 @@ class DemandeController extends Controller
         $admin = Auth::guard('admin')->user();
         $onglets = self::ONGLETS[$admin->service];
 
-        // Onglet actif (le premier si le paramètre est absent ou invalide)
         $type = $request->query('type');
         if (! array_key_exists($type, $onglets)) {
             $type = array_key_first($onglets);
         }
 
-        // Chaque admin ne voit que les demandes de son service
         $demandes = Demande::duService($admin->service)
             ->where('type_document', $type)
+            ->where('statut', 'en_attente')
             ->with(['etudiant', 'convention'])
-            ->orderByRaw("CASE WHEN statut = 'en_attente' THEN 0 ELSE 1 END")
             ->orderByDesc('date_demande')
+            ->orderByDesc('num_demande')
             ->get();
 
-        // Demande affichée dans le panneau de détail
         $selection = $demandes->firstWhere('num_demande', (int) $request->query('demande'))
-            ?? $demandes->firstWhere('statut', 'en_attente')
             ?? $demandes->first();
 
         $conditions = $selection ? $this->verifierConditions($selection) : [];
@@ -123,6 +120,7 @@ class DemandeController extends Controller
         return $retour->with('adm_ok', 'Demande ' . $demande->code . ' validée. Le document a été envoyé à l’étudiant.');
     }
     
+
     public function refuser(Request $request, Demande $demande)
     {
         $admin = $this->autoriser($demande);
@@ -167,6 +165,7 @@ class DemandeController extends Controller
 
         return $retour->with('adm_ok', 'Demande ' . $demande->code . ' refusée. L’étudiant a été informé par email.');
     }
+
     private function autoriser(Demande $demande)
     {
         $admin = Auth::guard('admin')->user();
@@ -179,6 +178,7 @@ class DemandeController extends Controller
 
         return $admin;
     }
+
     private function anneeEnCours(): string
     {
         $annee = (int) now()->format('Y');

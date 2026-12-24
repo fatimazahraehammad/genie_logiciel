@@ -35,12 +35,7 @@
     .dm-table tr:last-child td { border-bottom: 0; }
     .dm-code { font-weight: 700; color: #2b1a10; text-decoration: none; white-space: nowrap; }
     .dm-code:hover { text-decoration: underline; color: #2b1a10; }
-
-    .dm-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: .7rem; font-weight: 700;
-                line-height: 1.2; white-space: nowrap; }
-    .dm-badge--en_attente { background: #e8ddd1; color: #6b4a2f; }
-    .dm-badge--acceptee   { background: #e3ecd6; color: #2f5a14; }
-    .dm-badge--refusee    { background: #fde0e0; color: #9b1c1c; }
+    .dm-date { white-space: nowrap; }
 
     .dm-actions { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
     .dm-actions form { margin: 0; }
@@ -53,7 +48,6 @@
     .dm-btn--refuser { background: #b3261e; color: #fff; }
     .dm-btn--refuser:hover { background: #9b1f18; color: #fff; }
     .dm-btn--grand { padding: 9px 18px; font-size: .84rem; border-radius: 12px; }
-    .dm-nomod { color: #7a6a5e; font-size: .8rem; }
     .dm-vide { text-align: center; color: #7a6a5e; padding: 20px 0; font-size: .85rem; }
 
     /* ---------- Détail ---------- */
@@ -123,7 +117,7 @@
 
     <div class="dm-grid">
 
-        {{-- Tableau des demandes --}}
+        {{-- Tableau des demandes EN ATTENTE --}}
         <section class="dm-card">
             <div class="dm-table-wrap">
                 <table class="dm-table">
@@ -138,7 +132,7 @@
                             <th>N° Apogée</th>
                             <th>Année</th>
                         @endif
-                        <th>Statut</th>
+                        <th>Demandé le</th>
                         <th>Actions</th>
                     </tr>
                     </thead>
@@ -162,31 +156,23 @@
                                 <td>{{ $d->etudiant->num_apogee }}</td>
                                 <td>{{ $d->annee_universitaire ?? '—' }}</td>
                             @endif
+                            <td class="dm-date">{{ $d->date_demande->format('d/m/Y') }}</td>
                             <td>
-                                <span class="dm-badge dm-badge--{{ $d->statut }}">
-                                    {{ ['en_attente' => 'En attente', 'acceptee' => 'Acceptée', 'refusee' => 'Refusée'][$d->statut] ?? $d->statut }}
-                                </span>
-                            </td>
-                            <td>
-                                @if ($d->statut === 'en_attente')
-                                    <div class="dm-actions">
-                                        <a class="dm-btn dm-btn--ghost" href="{{ route('admin.demandes.telecharger', $d->num_demande) }}">
-                                            ⬇ Télécharger
-                                        </a>
-                                        <form method="POST" action="{{ route('admin.demandes.valider', $d->num_demande) }}"
-                                              onsubmit="return confirm('Valider cette demande et envoyer le document à l’étudiant ?')">
-                                            @csrf
-                                            <button type="submit" class="dm-btn dm-btn--valider">Valider</button>
-                                        </form>
-                                        <a class="dm-btn dm-btn--refuser" href="{{ $lien }}#refus">Refuser</a>
-                                    </div>
-                                @else
-                                    <span class="dm-nomod">Non modifiable</span>
-                                @endif
+                                <div class="dm-actions">
+                                    <a class="dm-btn dm-btn--ghost" href="{{ route('admin.demandes.telecharger', $d->num_demande) }}">
+                                        ⬇ Télécharger
+                                    </a>
+                                    <form method="POST" action="{{ route('admin.demandes.valider', $d->num_demande) }}"
+                                          onsubmit="return confirm('Valider cette demande et envoyer le document à l’étudiant ?')">
+                                        @csrf
+                                        <button type="submit" class="dm-btn dm-btn--valider">Valider</button>
+                                    </form>
+                                    <a class="dm-btn dm-btn--refuser" href="{{ $lien }}#refus">Refuser</a>
+                                </div>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="dm-vide">Aucune demande pour ce type de document.</td></tr>
+                        <tr><td colspan="6" class="dm-vide">Aucune demande en attente.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
@@ -235,11 +221,6 @@
 
                         <dt>Demandée le</dt>
                         <dd>{{ $selection->date_demande->format('d/m/Y') }}</dd>
-
-                        @if ($selection->statut === 'refusee' && $selection->raison_refus)
-                            <dt>Raison</dt>
-                            <dd>{{ $selection->raison_refus }}</dd>
-                        @endif
                     </dl>
 
                     @foreach ($conditions as $ligne)
@@ -248,14 +229,14 @@
                         </span>
                     @endforeach
                 @else
-                    <p class="dm-vide">Sélectionnez une demande.</p>
+                    <p class="dm-vide">Aucune demande en attente.</p>
                 @endif
             </section>
 
             <section class="dm-card" id="refus">
                 <h2>Refuser une demande</h2>
 
-                @if ($selection && $selection->statut === 'en_attente')
+                @if ($selection)
                     <form method="POST" action="{{ route('admin.demandes.refuser', $selection->num_demande) }}">
                         @csrf
                         <label class="dm-label" for="raison_refus">Raison du refus (obligatoire)</label>
@@ -264,13 +245,7 @@
                         <button type="submit" class="dm-btn dm-btn--refuser dm-btn--grand">Confirmer le refus</button>
                     </form>
                 @else
-                    <p class="dm-aide">
-                        @if ($selection)
-                            Cette demande est déjà traitée : elle n’est plus modifiable.
-                        @else
-                            Aucune demande sélectionnée.
-                        @endif
-                    </p>
+                    <p class="dm-aide">Aucune demande en attente.</p>
                 @endif
             </section>
         </aside>
