@@ -3,13 +3,12 @@
 namespace App\Http\Controllers\Etudiant;
 
 use App\Http\Controllers\Controller;
-use App\Mail\ReclamationEnregistree;
 use App\Models\Demande;
 use App\Models\Etudiant;
 use App\Models\Reclamation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use App\Services\MailService;
 
 class ReclamationController extends Controller
 {
@@ -62,14 +61,12 @@ class ReclamationController extends Controller
 
         $reclamation->refresh();
 
-        $emailEnvoye = true;
-
-        try {
-            Mail::to($etudiant->email)->send(new ReclamationEnregistree($reclamation));
-        } catch (\Throwable $e) {
-            report($e);
-            $emailEnvoye = false;
-        }
+                $emailEnvoye = app(MailService::class)->envoyer(
+            $etudiant->email,
+            'Réclamation enregistrée - ' . $reclamation->code,
+            'emails.reclamation-enregistree',
+            ['reclamation' => $reclamation]
+        );
 
         $message = 'Votre réclamation a été enregistrée. Code de suivi : ' . $reclamation->code . '. ';
         $message .= $emailEnvoye

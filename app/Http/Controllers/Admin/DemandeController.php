@@ -3,16 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Mail\DemandeAcceptee;
-use App\Mail\DemandeRefusee;
 use App\Models\Demande;
 use App\Services\DocumentPdfService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
+use App\Services\MailService;
+
 
 class DemandeController extends Controller
 {
@@ -100,19 +99,27 @@ class DemandeController extends Controller
 
         $demande->refresh();
 
-        try {
-            Mail::to($demande->etudiant->email)->send(new DemandeAcceptee($demande));
-        } catch (Throwable $e) {
-            Log::warning('Email d’acceptation non envoyé : ' . $e->getMessage());
+               $envoye = app(MailService::class)->envoyer(
+            $demande->etudiant->email,
+            'Demande acceptée - ' . $demande->code,
+            'emails.demande-acceptee',
+            ['demande' => $demande],
+            [[
+                'nom'     => $demande->type_document . '.pdf',
+                'contenu' => fn () => app(DocumentPdfService::class)->generer($demande),
+            ]]
+        );
 
+        if (! $envoye) {
             return $retour->with(
                 'adm_warn',
-                'Demande ' . $demande->code . ' validée, mais l’email n’a pas pu être envoyé : ' . Str::limit($e->getMessage(), 150)
+                'Demande ' . $demande->code . ' validée, mais l’email n’a pas pu être envoyé.'
             );
         }
-
+        
         return $retour->with('adm_ok', 'Demande ' . $demande->code . ' validée. Le document a été envoyé à l’étudiant.');
     }
+    
 
     public function refuser(Request $request, Demande $demande)
     {
@@ -142,14 +149,17 @@ class DemandeController extends Controller
 
         $demande->refresh();
 
-        try {
-            Mail::to($demande->etudiant->email)->send(new DemandeRefusee($demande));
-        } catch (Throwable $e) {
-            Log::warning('Email de refus non envoyé : ' . $e->getMessage());
+                $envoye = app(MailService::class)->envoyer(
+            $demande->etudiant->email,
+            'Demande refusée - ' . $demande->code,
+            'emails.demande-refusee',
+            ['demande' => $demande]
+        );
 
+        if (! $envoye) {
             return $retour->with(
                 'adm_warn',
-                'Demande ' . $demande->code . ' refusée, mais l’email n’a pas pu être envoyé : ' . Str::limit($e->getMessage(), 150)
+                'Demande ' . $demande->code . ' refusée, mais l’email n’a pas pu être envoyé.'
             );
         }
 
@@ -178,6 +188,7 @@ class DemandeController extends Controller
             ? $annee . '-' . ($annee + 1)
             : ($annee - 1) . '-' . $annee;
     }
+
 
     private function verifierConditions(Demande $demande): array
     {
