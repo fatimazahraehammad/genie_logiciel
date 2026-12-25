@@ -10,11 +10,12 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function showLogin()
+    public function showLogin(Request $request)
     {
+        $request->session()->forget('etudiant_id');
+
         $admin = Auth::guard('admin')->user();
 
-        // Déjà connecté (et compte actif) : on va directement à la bonne page
         if ($admin && $admin->actif) {
             return redirect()->route($this->destination($admin));
         }
@@ -24,36 +25,31 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        $request->session()->forget('etudiant_id');
+
         $donnees = $request->validate([
             'login' => ['required', 'string'],
             'password' => ['required', 'string'],
-            'service' => ['required', 'in:scolarite,stage,super_admin'],
         ]);
 
-        // Compte désactivé : on le dit seulement si le mot de passe est correct,
-        
-        $compte = Administrateur::where('login', $donnees['login'])
-            ->where('service', $donnees['service'])
-            ->first();
+        $compte = Administrateur::where('login', $donnees['login'])->first();
 
         if ($compte && ! $compte->actif && Hash::check($donnees['password'], $compte->mot_de_passe)) {
             return back()
-                ->withInput($request->only('login', 'service'))
+                ->withInput($request->only('login'))
                 ->with('erreur', 'Ce compte est désactivé. Contactez le Super admin.');
         }
 
-        // Le login, le mot de passe, le service ET un compte actif doivent correspondre
         $ok = Auth::guard('admin')->attempt([
             'login' => $donnees['login'],
             'password' => $donnees['password'],
-            'service' => $donnees['service'],
             'actif' => true,
         ]);
 
         if (! $ok) {
             return back()
-                ->withInput($request->only('login', 'service'))
-                ->with('erreur', 'Login, mot de passe ou service incorrect.');
+                ->withInput($request->only('login'))
+                ->with('erreur', 'Login ou mot de passe incorrect.');
         }
 
         $request->session()->regenerate();

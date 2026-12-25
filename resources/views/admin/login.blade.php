@@ -67,15 +67,6 @@
         .carte .sous { margin: 0 0 clamp(12px, 2.4vh, 20px); font-size: 14px; color: #6b5a4e; }
 
         .etiquette { display: block; font-weight: 700; font-size: 13.5px; color: #2a1a12; margin: 0 0 8px; }
-        .services { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: clamp(10px, 2vh, 18px); }
-        .services input { position: absolute; opacity: 0; pointer-events: none; }
-        .service {
-            padding: 9px 20px; border-radius: 999px; border: 1px solid #e3d6ca; background: #fff;
-            color: #2a1a12; font-weight: 700; font-size: 14px; cursor: pointer; user-select: none;
-        }
-        .services input:checked + .service { background: #7b5a42; border-color: #7b5a42; color: #fff; }
-        .services input:focus-visible + .service { outline: 2px solid #c9ab92; outline-offset: 2px; }
-        .service--off { color: #a8998c; border-color: #eee4da; cursor: not-allowed; }
 
         .champ { margin-bottom: clamp(10px, 2vh, 16px); }
         .champ input {
@@ -141,7 +132,6 @@
         </div>
     </section>
 
-    {{-- Panneau droit : formulaire --}}
     <section class="droite">
         <div class="carte">
             <h2>Connexion</h2>
@@ -155,23 +145,6 @@
 
             <form method="POST" action="{{ route('admin.login') }}">
                 @csrf
-
-                <span class="etiquette">Votre service</span>
-                <div class="services">
-                    <label>
-                        <input type="radio" name="service" value="scolarite" {{ old('service', 'scolarite') === 'scolarite' ? 'checked' : '' }}>
-                        <span class="service">Scolarité</span>
-                    </label>
-                    <label>
-                        <input type="radio" name="service" value="stage" {{ old('service') === 'stage' ? 'checked' : '' }}>
-                        <span class="service">Stage</span>
-                    </label>
-                    <label>
-                        <input type="radio" name="service" value="super_admin" {{ old('service') === 'super_admin' ? 'checked' : '' }}>
-
-                        <span class="service">Super admin</span>
-                    </label>
-                </div>
 
                 <div class="champ">
                     <label class="etiquette" for="login">Login</label>

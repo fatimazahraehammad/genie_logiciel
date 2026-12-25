@@ -28,7 +28,6 @@ class SuperAdminAccesTest extends TestCase
         return $this->post(route('admin.login.submit'), [
             'login' => $login,
             'password' => $motDePasse,
-            'service' => $service,
         ]);
     }
 
@@ -52,16 +51,6 @@ class SuperAdminAccesTest extends TestCase
 
         $reponse->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticated('admin');
-    }
-
-    public function test_connexion_refusee_si_le_service_ne_correspond_pas(): void
-    {
-        $this->admin('scolarite');
-
-        $reponse = $this->connexion('admin_scolarite', 'super_admin');
-
-        $reponse->assertSessionHas('erreur');
-        $this->assertGuest('admin');
     }
 
     public function test_connexion_refusee_avec_un_mauvais_mot_de_passe(): void
@@ -131,7 +120,7 @@ class SuperAdminAccesTest extends TestCase
 
         $reponse = $this->connexion('admin_stage', 'stage', 'mauvais');
 
-        $reponse->assertSessionHas('erreur', 'Login, mot de passe ou service incorrect.');
+        $reponse->assertSessionHas('erreur', 'Login ou mot de passe incorrect.');
         $this->assertGuest('admin');
     }
 
