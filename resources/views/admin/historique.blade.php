@@ -58,7 +58,7 @@
                     <tr>
                         <th>Étudiant</th>
                         <th>Document</th>
-                        <th>Demande</th>
+                        <th>Demandé le</th>
                         <th>Traitement</th>
                         <th>Statut</th>
                         <th>Raison du refus</th>
