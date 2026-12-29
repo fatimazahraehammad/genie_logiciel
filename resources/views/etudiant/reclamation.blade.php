@@ -16,9 +16,9 @@
 <div class="container mt-4 mb-5" id="ma-section">
 @php
     $motifs = [
-        'retard' => ['Retard', 'Après 7 jours'],
+        'retard' => ['Retard', 'En attente depuis 7 jours ou plus'],
         'refus' => ['Refus', 'Demande refusée'],
-        'erreur' => ['Erreur', 'Document erroné'],
+        'erreur' => ['Erreur', 'Demande acceptée, document erroné'],
     ];
     $motifChoisi = old('motif', 'retard');
 @endphp
