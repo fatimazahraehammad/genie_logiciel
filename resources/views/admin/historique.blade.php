@@ -77,13 +77,24 @@
                         <td>
                             <a class="btn btn-outline btn-sm" target="_blank"
                                href="{{ route('admin.historique.apercu', $d) }}">Aperçu</a>
-                               @if ($d->statut === 'acceptee')
-    <form method="POST" action="{{ route('admin.historique.renvoyer', $d) }}" class="d-inline">
-        @csrf
-        <button type="submit" class="btn btn-primary btn-sm">Renvoyer</button>
-    </form>
-@endif
-                        </td>
+@if ($d->statut === 'acceptee')
+    <button type="button" class="btn btn-primary btn-sm"
+            onclick="document.getElementById('renvoi-{{ $d->num_demande }}').showModal()">Renvoyer</button>
+
+    <dialog id="renvoi-{{ $d->num_demande }}" class="confirm">
+        <h3>Renvoyer le document ?</h3>
+        <p>{{ $d->code }} sera envoyé à {{ $d->etudiant->email }}.</p>
+        <div class="confirm__actions">
+            <form method="dialog">
+                <button class="btn btn-outline btn-sm">Annuler</button>
+            </form>
+            <form method="POST" action="{{ route('admin.historique.renvoyer', $d) }}">
+                @csrf
+                <button type="submit" class="btn btn-primary btn-sm">Renvoyer</button>
+            </form>
+        </div>
+    </dialog>
+@endif                </td>
                     </tr>
                 @empty
                     <tr><td colspan="7" class="text-center muted">Aucune demande ne correspond à ces filtres.</td></tr>

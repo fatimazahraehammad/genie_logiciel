@@ -260,3 +260,6 @@ a { text-decoration: none; }
     mask: radial-gradient(circle, transparent 52%, #000 53%); }
 .todo { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #ebe2d7; }
 @media (max-width: 900px) { .stat-grid--2 { grid-template-columns: 1fr; } }
+.confirm { border: 0; border-radius: 24px; padding: 26px; width: min(420px, 90vw); background: #fff; color: var(--ink); white-space: normal; }
+.confirm::backdrop { background: rgba(42, 26, 18, .45); }
+.confirm__actions { display: flex; justify-content: flex-end; gap: 10px; }
