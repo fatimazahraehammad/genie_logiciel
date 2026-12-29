@@ -86,10 +86,22 @@
                             <a href="{{ route('admin.reclamations.apercu', $selection->num_reclamation) }}" target="_blank">Ouvrir dans un nouvel onglet</a>
                         </p>
 
-                        <form method="POST" action="{{ route('admin.reclamations.valider', $selection->num_reclamation) }}"
-                              onsubmit="return confirm('Valider cette demande et envoyer le document à l’étudiant ?')">
+                        <form method="POST" action="{{ route('admin.reclamations.valider', $selection->num_reclamation) }}">
                             @csrf
-                            <button class="btn btn-success">Valider</button>
+                            <button type="button" class="btn btn-success"
+                                    onclick="document.getElementById('dialog-valider').showModal()">Valider</button>
+
+                            <dialog id="dialog-valider" class="border-0 rounded-4 shadow p-4 bg-white"
+                                    aria-labelledby="titre-valider" style="max-width: 420px; color: #2b1a10;">
+                                <h2 id="titre-valider" class="h5 fw-bold" style="color: #5b3f2c;">Valider cette demande ?</h2>
+                                <p class="mb-4">Le document sera envoyé par email à l'étudiant.</p>
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" class="btn rounded-3" style="border: 1px solid #d9cabc; color: #5b3f2c;"
+                                            onclick="this.closest('dialog').close()">Annuler</button>
+                                    <button type="submit" class="btn btn-success rounded-3"
+                                            style="background: #4b7a24; border-color: #4b7a24;">Valider et envoyer</button>
+                                </div>
+                            </dialog>
                         </form>
 
                         <form method="POST" action="{{ route('admin.reclamations.refuser', $selection->num_reclamation) }}" class="mt-3">
