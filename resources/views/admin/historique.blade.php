@@ -81,19 +81,19 @@
     <button type="button" class="btn btn-primary btn-sm"
             onclick="document.getElementById('renvoi-{{ $d->num_demande }}').showModal()">Renvoyer</button>
 
-    <dialog id="renvoi-{{ $d->num_demande }}" class="confirm">
-        <h3>Renvoyer le document ?</h3>
-        <p>{{ $d->code }} sera envoyé à {{ $d->etudiant->email }}.</p>
-        <div class="confirm__actions">
-            <form method="dialog">
-                <button class="btn btn-outline btn-sm">Annuler</button>
-            </form>
-            <form method="POST" action="{{ route('admin.historique.renvoyer', $d) }}">
-                @csrf
-                <button type="submit" class="btn btn-primary btn-sm">Renvoyer</button>
-            </form>
-        </div>
-    </dialog>
+  <dialog id="renvoi-{{ $d->num_demande }}" class="confirm">
+    <h3>Renvoyer ce document ?</h3>
+    <p>Le document sera envoyé par email à l'étudiant.</p>
+    <div class="confirm__actions">
+        <form method="dialog">
+            <button class="btn btn-outline">Annuler</button>
+        </form>
+        <form method="POST" action="{{ route('admin.historique.renvoyer', $d) }}">
+            @csrf
+            <button type="submit" class="btn confirm__ok">Renvoyer</button>
+        </form>
+    </div>
+</dialog>
 @endif                </td>
                     </tr>
                 @empty
