@@ -75,4 +75,15 @@ class HistoriqueTest extends TestCase
             ->post(route('admin.historique.renvoyer', $this->demandeAcceptee()))
             ->assertForbidden();
     }
+
+        public function test_dashboard_des_deux_admins(): void
+    {
+        foreach (['scolarite', 'stage'] as $service) {
+            $this->actingAs($this->admin($service), 'admin')
+                ->get('/admin/dashboard')
+                ->assertOk()
+                ->assertSee('En retard')
+                ->assertSee('Réclamations à traiter');
+        }
+    }
 }

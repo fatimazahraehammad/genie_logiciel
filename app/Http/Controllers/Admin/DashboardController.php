@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ConventionStage;
 use App\Models\Demande;
-
+use App\Models\Reclamation;
 class DashboardController extends Controller
 {
     public function index()
@@ -46,17 +46,25 @@ class DashboardController extends Controller
         }
 
         $maxRepartition = max(1, max($repartition));
-
-        // 4 dernières demandes en attente
+        // Les 4 demandes en attente les plus anciennes (priorité)
         $dernieres = Demande::duService($service)
             ->with(['etudiant', 'convention'])
             ->where('statut', 'en_attente')
-            ->orderByDesc('date_demande')
+            ->orderBy('date_demande')
             ->limit(4)
             ->get();
 
+        $enRetard = Demande::duService($service)
+            ->where('statut', 'en_attente')
+            ->whereDate('date_demande', '<=', today()->subDays(7))
+            ->count();
+
+        $reclamations = Reclamation::where('statut', '!=', 'traitee')
+            ->whereHas('demande', fn ($q) => $q->duService($service))
+            ->count();
+
         return view('admin.dashboard', compact(
-            'acceptees', 'refusees', 'enAttente',
+            'acceptees', 'refusees', 'enAttente', 'enRetard', 'reclamations',
             'titreRepartition', 'repartition', 'maxRepartition', 'dernieres'
         ));
     }
