@@ -22,6 +22,8 @@
         'convention_stage' => ['Convention de stage', 'Service stage'],
     ];
     $typeChoisi = old('type_document');
+    $anneeReussite = $typeChoisi === 'attestation_reussite' ? old('annee_universitaire') : null;
+    $anneeReleve = $typeChoisi === 'releve_notes' ? old('annee_universitaire') : null;
     $typeStageChoisi = old('type_stage', 'PFE');
     $libellesStage = ['PFE' => 'PFE', 'PFA' => 'PFA', 'initiation' => "Stage d'initiation", 'autre' => 'Autre (à préciser)'];
 @endphp
@@ -65,19 +67,19 @@
             <div class="col-md-6">
                 <label class="form-label" for="annee_reussite">Année universitaire</label>
                 <select class="form-select" id="annee_reussite" name="annee_universitaire">
+                    <option value="" @selected(! $anneeReussite)>Choisissez une année</option>
                     @foreach ($annees as $annee)
-                        <option value="{{ $annee }}" @selected(old('annee_universitaire', $anneeCourante) === $annee)>{{ $annee }}</option>
+                        <option value="{{ $annee }}" @selected($anneeReussite === $annee)>{{ $annee }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="niveau_reussite">Niveau</label>
                 <select class="form-select" id="niveau_reussite" name="diplome_niveau">
-                    @forelse ($niveaux as $niveau)
-                        <option value="{{ $niveau }}" @selected(old('diplome_niveau') === $niveau)>{{ $niveau }}</option>
-                    @empty
-                        <option value="" disabled selected>Aucun niveau disponible</option>
-                    @endforelse
+                    <option value="">Choisissez un niveau</option>
+                    @foreach ($niveauxValides as $inscription)
+                        <option value="{{ $inscription->diplome_niveau }}" data-annee="{{ $inscription->annee_universitaire }}" @selected($anneeReussite === $inscription->annee_universitaire && old('diplome_niveau') === $inscription->diplome_niveau)>{{ $inscription->diplome_niveau }}</option>
+                    @endforeach
                 </select>
             </div>
         </div>
@@ -89,16 +91,18 @@
             <div class="col-md-6">
                 <label class="form-label" for="annee_releve">Année universitaire</label>
                 <select class="form-select" id="annee_releve" name="annee_universitaire">
+                    <option value="" @selected(! $anneeReleve)>Choisissez une année</option>
                     @foreach ($annees as $annee)
-                        <option value="{{ $annee }}" @selected(old('annee_universitaire', $anneeCourante) === $annee)>{{ $annee }}</option>
+                        <option value="{{ $annee }}" @selected($anneeReleve === $annee)>{{ $annee }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="semestre_releve">Semestre</label>
                 <select class="form-select" id="semestre_releve" name="semestre">
-                    @foreach ($semestres as $semestre)
-                        <option value="{{ $semestre }}" @selected(old('semestre') === $semestre)>{{ $semestre }}</option>
+                    <option value="">Choisissez un semestre</option>
+                    @foreach ($semestresAvecNotes as $note)
+                        <option value="{{ $note->semestre }}" data-annee="{{ $note->annee_universitaire }}" @selected($anneeReleve === $note->annee_universitaire && old('semestre') === $note->semestre)>{{ $note->semestre }}</option>
                     @endforeach
                 </select>
             </div>
@@ -229,6 +233,38 @@
                 c.classList.toggle('is-active', c.querySelector('input').checked);
             });
         }
+
+        function lierAnnee(idAnnee, idListe, texteChoix, texteVide) {
+            var annee = document.getElementById(idAnnee);
+            var liste = document.getElementById(idListe);
+            var choixVide = liste.options[0];
+            var choix = Array.from(liste.querySelectorAll('option[data-annee]'));
+
+            function mettreAJour() {
+                var choisi = liste.selectedOptions[0];
+                var visibles = choix.filter(function (option) {
+                    return option.dataset.annee === annee.value;
+                });
+
+                liste.replaceChildren(choixVide, ...visibles);
+
+                if (!annee.value) {
+                    choixVide.textContent = "Choisissez d'abord une année";
+                } else if (visibles.length === 0) {
+                    choixVide.textContent = texteVide;
+                } else {
+                    choixVide.textContent = texteChoix;
+                }
+
+                (visibles.includes(choisi) ? choisi : choixVide).selected = true;
+            }
+
+            annee.addEventListener('change', mettreAJour);
+            mettreAJour();
+        }
+
+        lierAnnee('annee_reussite', 'niveau_reussite', 'Choisissez un niveau', 'Aucun niveau validé pour cette année');
+        lierAnnee('annee_releve', 'semestre_releve', 'Choisissez un semestre', 'Aucune note pour cette année');
 
         options.forEach(function (o) {
             o.querySelector('input').addEventListener('change', function () {

@@ -21,12 +21,14 @@ class DemandeController extends Controller
 
     public function create()
     {
+        $etudiant = Etudiant::find(session('etudiant_id'));
+
         return view('etudiant.demande', [
-            'etudiant' => Etudiant::find(session('etudiant_id')),
-            'annees' => $this->annees(Etudiant::find(session('etudiant_id'))),
+            'etudiant' => $etudiant,
+            'annees' => $this->annees($etudiant),
             'anneeCourante' => Demande::anneeUniversitaireCourante(),
-            'niveaux' => $this->niveaux(Etudiant::find(session('etudiant_id'))),
-            'semestres' => self::SEMESTRES,
+            'niveauxValides' => $this->niveauxValides($etudiant),
+            'semestresAvecNotes' => $this->semestresAvecNotes($etudiant),
             'typesStage' => self::TYPES_STAGE,
         ]);
     }
@@ -154,6 +156,31 @@ class DemandeController extends Controller
             ->unique()
             ->values()
             ->all();
+    }
+
+    private function niveauxValides(?Etudiant $etudiant)
+    {
+        if (! $etudiant) {
+            return collect();
+        }
+
+        return Inscription::where('id_etudiant', $etudiant->id_etudiant)
+            ->where('resultat', 'admis')
+            ->orderByDesc('annee_universitaire')
+            ->get();
+    }
+
+    private function semestresAvecNotes(?Etudiant $etudiant)
+    {
+        if (! $etudiant) {
+            return collect();
+        }
+
+        return NoteSemestre::where('id_etudiant', $etudiant->id_etudiant)
+            ->get()
+            ->unique(fn ($note) => $note->annee_universitaire . $note->semestre)
+            ->sortBy(fn ($note) => (int) substr($note->semestre, 1))
+            ->values();
     }
 
     private function annees(?Etudiant $etudiant): array

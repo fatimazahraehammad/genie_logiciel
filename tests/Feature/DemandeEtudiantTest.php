@@ -62,13 +62,13 @@ class DemandeEtudiantTest extends TestCase
         return $this->withSession(['etudiant_id' => $etudiant->id_etudiant]);
     }
 
-    public function test_la_liste_niveau_affiche_les_niveaux_de_l_etudiant(): void
+    public function test_la_liste_niveau_affiche_seulement_les_niveaux_valides(): void
     {
         $reponse = $this->identifie($this->sara())->get(route('etudiant.demande'));
 
         $reponse->assertOk();
         $reponse->assertSee('<option value="GI1"', false);
-        $reponse->assertSee('<option value="GI2"', false);
+        $reponse->assertDontSee('<option value="GI2"', false);
         $reponse->assertDontSee('<option value="CP1"', false);
         $reponse->assertDontSee('<option value="5eme annee"', false);
     }
