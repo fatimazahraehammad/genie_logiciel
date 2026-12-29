@@ -49,7 +49,7 @@ class ReclamationController extends Controller
 
         
         if (! $demande || (int) $demande->id_etudiant !== (int) $etudiant->id_etudiant) {
-            return back()->withInput()->with('erreur', 'Aucune demande ne porte ce numéro.');
+            return back()->with('erreur', 'Aucune demande ne porte ce numéro.');
         }
     
         $erreurMotif = match ($donnees['motif']) {
@@ -65,7 +65,7 @@ class ReclamationController extends Controller
         };
 
         if ($erreurMotif) {
-            return back()->withInput()->with('erreur', $erreurMotif);
+            return back()->with('erreur', $erreurMotif);
         }
 
         $dejaDeposee = Reclamation::where('num_demande', $demande->num_demande)
@@ -73,7 +73,7 @@ class ReclamationController extends Controller
             ->exists();
 
         if ($dejaDeposee) {
-            return back()->withInput()->with('erreur', 'Vous avez déjà déposé une réclamation pour cette demande avec ce motif.');
+            return back()->with('erreur', 'Vous avez déjà déposé une réclamation pour cette demande avec ce motif.');
         }
 
         $reclamation = Reclamation::create([
