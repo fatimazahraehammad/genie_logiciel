@@ -77,6 +77,12 @@
                         <td>
                             <a class="btn btn-outline btn-sm" target="_blank"
                                href="{{ route('admin.historique.apercu', $d) }}">Aperçu</a>
+                               @if ($d->statut === 'acceptee')
+    <form method="POST" action="{{ route('admin.historique.renvoyer', $d) }}" class="d-inline">
+        @csrf
+        <button type="submit" class="btn btn-primary btn-sm">Renvoyer</button>
+    </form>
+@endif
                         </td>
                     </tr>
                 @empty

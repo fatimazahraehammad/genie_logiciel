@@ -51,4 +51,28 @@ class HistoriqueTest extends TestCase
             ->get(route('admin.historique.apercu', $this->demandeAcceptee()))
             ->assertForbidden();
     }
+
+        public function test_renvoyer_une_demande_acceptee(): void
+    {
+        // Pendant les tests, MailService n'envoie rien : on attend le message d'erreur
+        $this->actingAs($this->admin('scolarite'), 'admin')
+            ->post(route('admin.historique.renvoyer', $this->demandeAcceptee()))
+            ->assertSessionHas('erreur');
+    }
+
+    public function test_renvoyer_interdit_si_refusee(): void
+    {
+        $demande = Demande::duService('scolarite')->where('statut', 'refusee')->firstOrFail();
+
+        $this->actingAs($this->admin('scolarite'), 'admin')
+            ->post(route('admin.historique.renvoyer', $demande))
+            ->assertForbidden();
+    }
+
+    public function test_renvoyer_interdit_pour_un_autre_service(): void
+    {
+        $this->actingAs($this->admin('stage'), 'admin')
+            ->post(route('admin.historique.renvoyer', $this->demandeAcceptee()))
+            ->assertForbidden();
+    }
 }

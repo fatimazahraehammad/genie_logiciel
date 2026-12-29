@@ -7,6 +7,7 @@ use App\Models\Demande;
 use App\Services\DocumentPdfService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use App\Services\MailService;
 use Throwable;
 
 class HistoriqueController extends Controller
@@ -101,6 +102,28 @@ class HistoriqueController extends Controller
             'Content-Type'        => 'application/pdf',
             'Content-Disposition' => 'inline; filename="' . $demande->code . '_' . $demande->type_document . '.pdf"',
         ]);
+    }
+
+        // Renvoie le même email et la même pièce jointe qu'à la validation
+    public function renvoyer(Demande $demande)
+    {
+        $this->verifierService($demande);
+        abort_unless($demande->statut === 'acceptee', 403);
+
+        $envoye = app(MailService::class)->envoyer(
+            $demande->etudiant->email,
+            'Demande acceptée - ' . $demande->code,
+            'emails.demande-acceptee',
+            ['demande' => $demande],
+            [[
+                'nom'     => $demande->type_document . '.pdf',
+                'contenu' => fn () => app(DocumentPdfService::class)->generer($demande),
+            ]]
+        );
+
+        return $envoye
+            ? back()->with('succes', 'Document ' . $demande->code . ' renvoyé à l’étudiant.')
+            : back()->with('erreur', 'L’email n’a pas pu être envoyé (' . $demande->code . ').');
     }
 
     // Un admin ne peut ouvrir que les demandes de son service

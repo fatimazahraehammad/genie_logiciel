@@ -50,6 +50,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/historique', [HistoriqueController::class, 'index'])->name('historique');
         Route::get('/historique/{demande}/apercu', [HistoriqueController::class, 'apercu'])->name('historique.apercu');
+                Route::post('/historique/{demande}/renvoyer', [HistoriqueController::class, 'renvoyer'])->name('historique.renvoyer');
         Route::get('/reclamations', [AdminReclamationController::class, 'index'])->name('reclamations');
         Route::post('/reclamations/{reclamation}/repondre', [AdminReclamationController::class, 'repondre'])->name('reclamations.repondre');
         Route::post('/reclamations/{reclamation}/irrecevable', [AdminReclamationController::class, 'irrecevable'])->name('reclamations.irrecevable');
