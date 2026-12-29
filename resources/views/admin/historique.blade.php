@@ -62,6 +62,7 @@
                         <th>Traitement</th>
                         <th>Statut</th>
                         <th>Raison du refus</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -73,9 +74,30 @@
                         <td>{{ $d->date_traitement ? $d->date_traitement->format('d/m/Y') : '—' }}</td>
                         <td><x-statut-badge :statut="$d->statut" /></td>
                         <td>{{ $d->raison_refus ?? '—' }}</td>
+                        <td>
+                            <a class="btn btn-outline btn-sm" target="_blank"
+                               href="{{ route('admin.historique.apercu', $d) }}">Aperçu</a>
+@if ($d->statut === 'acceptee')
+    <button type="button" class="btn btn-primary btn-sm"
+            onclick="document.getElementById('renvoi-{{ $d->num_demande }}').showModal()">Renvoyer</button>
+
+  <dialog id="renvoi-{{ $d->num_demande }}" class="confirm">
+    <h3>Renvoyer ce document ?</h3>
+    <p>Le document sera envoyé par email à l'étudiant.</p>
+    <div class="confirm__actions">
+        <form method="dialog">
+            <button class="btn btn-outline">Annuler</button>
+        </form>
+        <form method="POST" action="{{ route('admin.historique.renvoyer', $d) }}">
+            @csrf
+            <button type="submit" class="btn confirm__ok">Renvoyer</button>
+        </form>
+    </div>
+</dialog>
+@endif                </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center muted">Aucune demande ne correspond à ces filtres.</td></tr>
+                    <tr><td colspan="7" class="text-center muted">Aucune demande ne correspond à ces filtres.</td></tr>
                 @endforelse
                 </tbody>
             </table>

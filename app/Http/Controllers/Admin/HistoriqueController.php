@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Demande;
+use App\Services\DocumentPdfService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use App\Services\MailService;
+use Throwable;
 
 class HistoriqueController extends Controller
 {
@@ -77,5 +81,60 @@ class HistoriqueController extends Controller
             'types'    => $types,
             'libelles' => self::LIBELLES,
         ]);
+    }
+
+    // Ouvre le PDF dans le navigateur, avec les données actuelles
+    public function apercu(Demande $demande)
+    {
+        $this->verifierService($demande);
+
+        try {
+            $pdf = app(DocumentPdfService::class)->generer($demande);
+        } catch (Throwable $e) {
+            Log::warning('Aperçu PDF impossible : ' . $e->getMessage());
+
+            return redirect()
+                ->route('admin.historique')
+                ->with('erreur', 'Impossible de générer le document ' . $demande->code . '.');
+        }
+
+        return response($pdf, 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $demande->code . '_' . $demande->type_document . '.pdf"',
+        ]);
+    }
+
+        // Renvoie le même email et la même pièce jointe qu'à la validation
+    public function renvoyer(Demande $demande)
+    {
+        $this->verifierService($demande);
+        abort_unless($demande->statut === 'acceptee', 403);
+
+        $envoye = app(MailService::class)->envoyer(
+            $demande->etudiant->email,
+            'Demande acceptée - ' . $demande->code,
+            'emails.demande-acceptee',
+            ['demande' => $demande],
+            [[
+                'nom'     => $demande->type_document . '.pdf',
+                'contenu' => fn () => app(DocumentPdfService::class)->generer($demande),
+            ]]
+        );
+
+        return $envoye
+            ? back()->with('succes', 'Document ' . $demande->code . ' renvoyé à l’étudiant.')
+            : back()->with('erreur', 'L’email n’a pas pu être envoyé (' . $demande->code . ').');
+    }
+
+    // Un admin ne peut ouvrir que les demandes de son service
+    private function verifierService(Demande $demande): void
+    {
+        $service = auth('admin')->user()->service;
+
+        abort_unless(
+            Demande::duService($service)->whereKey($demande->getKey())->exists(),
+            403,
+            'Cette demande n’appartient pas à votre service.'
+        );
     }
 }
