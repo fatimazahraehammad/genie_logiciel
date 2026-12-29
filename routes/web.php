@@ -53,6 +53,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/reclamations', [AdminReclamationController::class, 'index'])->name('reclamations');
         Route::post('/reclamations/{reclamation}/repondre', [AdminReclamationController::class, 'repondre'])->name('reclamations.repondre');
         Route::post('/reclamations/{reclamation}/irrecevable', [AdminReclamationController::class, 'irrecevable'])->name('reclamations.irrecevable');
+        Route::get('/reclamations/{reclamation}/apercu', [AdminReclamationController::class, 'apercu'])->name('reclamations.apercu');
+        Route::post('/reclamations/{reclamation}/valider', [AdminReclamationController::class, 'valider'])->name('reclamations.valider');
+        Route::post('/reclamations/{reclamation}/refuser', [AdminReclamationController::class, 'refuser'])->name('reclamations.refuser');
 
            // Dashboard et gestion des employés (Super admin)
         Route::middleware('super.admin')->group(function () {

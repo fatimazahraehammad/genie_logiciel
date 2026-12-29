@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Demande;
 use App\Models\Reclamation;
-use Illuminate\Http\Request;
 use App\Services\DocumentPdfService;
 use App\Services\MailService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class ReclamationController extends Controller
 {
@@ -23,78 +26,197 @@ class ReclamationController extends Controller
         return view('admin.reclamations', compact('reclamations', 'selection', 'verification'));
     }
 
+    // Réponse libre (refus, ou retard non justifié)
     public function repondre(Request $request, int $id)
     {
         $request->validate(
-        ['reponse' => 'required|string'],
-        ['reponse.required' => 'Veuillez écrire une réponse.']
+            ['reponse' => 'required|string'],
+            ['reponse.required' => 'Veuillez écrire une réponse.']
         );
 
-        $reclamation = $this->reclamationsDuService()
-            ->where('num_reclamation', $id)->firstOrFail();
+        $reclamation = $this->trouver($id);
 
         if ($reclamation->statut === 'traitee') {
             return back()->with('erreur', 'Cette réclamation est déjà traitée.');
         }
 
-        $verification = $this->verifier($reclamation);
-        $avecDoc = $request->boolean('document_corrige') && $verification['document_corrige'];
+        // Un retard justifié se traite seulement par Valider ou Refuser
+        if ($this->retardJustifie($reclamation)) {
+            return back()->with('erreur', 'Retard justifié : validez ou refusez la demande.');
+        }
 
-        $reclamation->update([
-            'statut'       => 'traitee',
-            'reponse'      => $request->reponse,
-            'date_reponse' => now(),
-            'id_admin'     => auth('admin')->id(), 
-        ]);
+        $this->cloturer($reclamation, $request->reponse);
 
-              $envoye = $this->envoyerReponse($reclamation, $avecDoc);
-
-        return redirect()->route('admin.reclamations')->with(
-            'succes',
-            $envoye ? 'Réponse envoyée.' : 'Réponse enregistrée, mais l’email n’a pas pu être envoyé.'
-        );
+        return $this->retourListe($this->envoyerReponse($reclamation), 'Réponse envoyée.', 'Réponse enregistrée');
     }
 
-    public function irrecevable(int $id)
+    // Aperçu du document, affiché dans le navigateur (retard)
+    public function apercu(int $id)
     {
-        $reclamation = $this->reclamationsDuService()
-            ->where('num_reclamation', $id)->firstOrFail();
+        $reclamation = $this->trouver($id);
+        abort_unless($reclamation->motif === 'retard', 404);
+
+        $demande = $reclamation->demande;
+
+        try {
+            $pdf = app(DocumentPdfService::class)->generer($demande);
+        } catch (Throwable $e) {
+            Log::warning('Génération PDF impossible : ' . $e->getMessage());
+
+            return response('Impossible de générer l’aperçu du document.', 500);
+        }
+
+        return response($pdf, 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $demande->code . '.pdf"',
+        ]);
+    }
+
+    public function valider(int $id)
+    {
+        $reclamation = $this->trouver($id);
+        abort_unless($reclamation->motif === 'retard', 404);
+
+        if (! $this->traiterDemande($reclamation, ['statut' => 'acceptee'])) {
+            return back()->with('erreur', 'Cette réclamation ou sa demande a déjà été traitée.');
+        }
+
+        $demande = $reclamation->demande->refresh();
+        $this->cloturer($reclamation, 'Votre demande ' . $demande->code . ' a été acceptée.');
+
+        $envoye = app(MailService::class)->envoyer(
+            $reclamation->etudiant->email,
+            'Demande acceptée - ' . $demande->code,
+            'emails.demande-acceptee',
+            ['demande' => $demande],
+            [[
+                'nom'     => $demande->type_document . '.pdf',
+                'contenu' => fn () => app(DocumentPdfService::class)->generer($demande),
+            ]]
+        );
+
+        return $this->retourListe($envoye, 'Demande validée. Le document a été envoyé à l’étudiant.', 'Demande validée');
+    }
+
+    public function refuser(Request $request, int $id)
+    {
+        $request->validate(
+            ['raison_refus' => 'required|string|max:255'],
+            [
+                'raison_refus.required' => 'La raison du refus est obligatoire.',
+                'raison_refus.max'      => 'La raison du refus ne doit pas dépasser 255 caractères.',
+            ]
+        );
+
+        $reclamation = $this->trouver($id);
+        abort_unless($reclamation->motif === 'retard', 404);
+
+        $raison = $request->raison_refus;
+
+        if (! $this->traiterDemande($reclamation, ['statut' => 'refusee', 'raison_refus' => $raison])) {
+            return back()->with('erreur', 'Cette réclamation ou sa demande a déjà été traitée.');
+        }
+
+        $demande = $reclamation->demande->refresh();
+        $this->cloturer($reclamation, 'Votre demande ' . $demande->code . ' a été refusée. Raison : ' . $raison);
+
+        $envoye = app(MailService::class)->envoyer(
+            $reclamation->etudiant->email,
+            'Demande refusée - ' . $demande->code,
+            'emails.demande-refusee',
+            ['demande' => $demande]
+        );
+
+        return $this->retourListe($envoye, 'Demande refusée. L’étudiant a été informé par email.', 'Demande refusée');
+    }
+
+    public function irrecevable(Request $request, int $id)
+    {
+        $reclamation = $this->trouver($id);
 
         if ($reclamation->statut === 'traitee') {
             return back()->with('erreur', 'Cette réclamation est déjà traitée.');
         }
 
-        $reclamation->update([
-            'statut'       => 'traitee',
-            'reponse'      => 'Votre réclamation est irrecevable.',
-            'date_reponse' => now(),
-            'id_admin'     => auth('admin')->id(),
-        ]);
+        if ($this->retardJustifie($reclamation)) {
+            return back()->with('erreur', 'Un retard justifié ne peut pas être déclaré irrecevable.');
+        }
 
-               $envoye = $this->envoyerReponse($reclamation, false);
+        $request->validate(
+            ['raison' => 'required|string|max:255'],
+            [
+                'raison.required' => 'La raison est obligatoire.',
+                'raison.max'      => 'La raison ne doit pas dépasser 255 caractères.',
+            ]
+        );
 
-        return redirect()->route('admin.reclamations')->with(
-            'succes',
-            $envoye ? 'Réclamation marquée irrecevable.' : 'Réclamation marquée irrecevable, mais l’email n’a pas pu être envoyé.'
+        $this->cloturer($reclamation, 'Votre réclamation est irrecevable. Raison : ' . $request->raison);
+
+        return $this->retourListe(
+            $this->envoyerReponse($reclamation),
+            'Réclamation marquée irrecevable.',
+            'Réclamation marquée irrecevable'
         );
     }
-        private function envoyerReponse(Reclamation $reclamation, bool $avecDocumentCorrige): bool
+
+    private function trouver(int $id): Reclamation
+    {
+        return $this->reclamationsDuService()->where('num_reclamation', $id)->firstOrFail();
+    }
+
+    private function retardJustifie(Reclamation $reclamation): bool
     {
         $demande = $reclamation->demande;
 
-        $pieces = $avecDocumentCorrige ? [[
-            'nom'     => $demande->type_document . '_corrige.pdf',
-            'contenu' => fn () => app(DocumentPdfService::class)->generer($demande),
-        ]] : [];
+        return $reclamation->motif === 'retard'
+            && (int) $demande->id_etudiant === (int) $reclamation->id_etudiant
+            && $demande->statut === 'en_attente'
+            && $demande->date_demande->lte(now()->subDays(7));
+    }
 
+    // Modifie la demande seulement si elle est encore en attente (pas de double traitement)
+    private function traiterDemande(Reclamation $reclamation, array $valeurs): bool
+    {
+        if ($reclamation->statut === 'traitee'
+            || (int) $reclamation->demande->id_etudiant !== (int) $reclamation->id_etudiant) {
+            return false;
+        }
+
+        return Demande::where('num_demande', $reclamation->num_demande)
+            ->where('statut', 'en_attente')
+            ->update($valeurs + [
+                'date_traitement' => now(),
+                'id_admin'        => auth('admin')->id(),
+            ]) === 1;
+    }
+
+    private function cloturer(Reclamation $reclamation, string $reponse): void
+    {
+        $reclamation->update([
+            'statut'       => 'traitee',
+            'reponse'      => $reponse,
+            'date_reponse' => now(),
+            'id_admin'     => auth('admin')->id(),
+        ]);
+    }
+
+    private function retourListe(bool $envoye, string $succes, string $enregistre)
+    {
+        return redirect()->route('admin.reclamations')->with(
+            'succes',
+            $envoye ? $succes : $enregistre . ', mais l’email n’a pas pu être envoyé.'
+        );
+    }
+
+    private function envoyerReponse(Reclamation $reclamation): bool
+    {
         return app(MailService::class)->envoyer(
             $reclamation->etudiant->email,
             'Réponse à votre réclamation - ' . $reclamation->code,
             'emails.reclamation-repondue',
-            ['reclamation' => $reclamation, 'avecDocumentCorrige' => $avecDocumentCorrige],
-            $pieces
+            ['reclamation' => $reclamation]
         );
-    }  
+    }
 
     private function reclamationsDuService()
     {
@@ -120,7 +242,7 @@ class ReclamationController extends Controller
         ];
 
         if (! $appartient) {
-            return ['etapes' => $etapes, 'conclusion' => 'Réclamation irrecevable', 'ok' => false, 'document_corrige' => false];
+            return ['etapes' => $etapes, 'conclusion' => 'Réclamation irrecevable', 'ok' => false];
         }
 
         if ($reclamation->motif === 'retard') {
@@ -133,7 +255,6 @@ class ReclamationController extends Controller
                 'etapes' => $etapes,
                 'conclusion' => $justifiee ? 'Réclamation justifiée : traiter la demande' : "Réclamation non justifiée : un retard ne peut être signalé qu'après 7 jours",
                 'ok' => $justifiee,
-                'document_corrige' => false,
             ];
         }
 
@@ -149,7 +270,6 @@ class ReclamationController extends Controller
                     ? 'Rappeler la raison du refus : ' . ($demande->raison_refus ?? 'non précisée')
                     : "Anomalie : la demande n'a pas été refusée, la prendre en compte",
                 'ok' => $refusee,
-                'document_corrige' => false,
             ];
         }
 
@@ -165,10 +285,9 @@ class ReclamationController extends Controller
         return [
             'etapes' => $etapes,
             'conclusion' => $acceptee
-                ? "Si l'erreur est confirmée, joindre le document corrigé ; sinon répondre que le document est conforme"
+                ? 'Vérifier le document'
                 : 'Aucun document à corriger',
             'ok' => $acceptee,
-            'document_corrige' => $acceptee,
         ];
     }
 }

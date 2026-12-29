@@ -132,78 +132,102 @@ class EmailsAdminTest extends TestCase
     public function test_repondre_envoie_l_email_sans_document(): void
     {
         $mail = $this->fauxMail();
-        $reclamation = $this->reclamation('retard', 'en_attente');
+        $reclamation = $this->reclamation('refus', 'refusee');
 
         $this->actingAs($this->adminScolarite(), 'admin')
             ->post(route('admin.reclamations.repondre', $reclamation->num_reclamation), [
-                'reponse' => 'Votre demande va être traitée.',
+                'reponse' => 'Votre dossier était incomplet.',
             ])
             ->assertSessionHas('succes');
 
         $this->assertSame('traitee', $reclamation->fresh()->statut);
         $mail->shouldHaveReceived('envoyer')->once()->with(
-            self::EMAIL, Mockery::any(), 'emails.reclamation-repondue', Mockery::any(), []
-        );
-    }
-
-    public function test_repondre_joint_le_document_corrige(): void
-    {
-        $mail = $this->fauxMail();
-        $reclamation = $this->reclamation('erreur', 'acceptee');
-
-        $this->actingAs($this->adminScolarite(), 'admin')
-            ->post(route('admin.reclamations.repondre', $reclamation->num_reclamation), [
-                'reponse' => 'Erreur confirmée, voici le document corrigé.',
-                'document_corrige' => '1',
-            ])
-            ->assertSessionHas('succes');
-
-        $mail->shouldHaveReceived('envoyer')->once()->with(
-            self::EMAIL,
-            Mockery::any(),
-            'emails.reclamation-repondue',
-            Mockery::any(),
-            Mockery::on(fn ($pieces) => count($pieces) === 1 && $pieces[0]['nom'] === 'attestation_scolarite_corrige.pdf')
+            self::EMAIL, Mockery::any(), 'emails.reclamation-repondue', Mockery::any()
         );
     }
 
     public function test_repondre_reste_enregistre_meme_si_l_email_echoue(): void
     {
         $this->fauxMail(false);
-        $reclamation = $this->reclamation('retard', 'en_attente');
+        $reclamation = $this->reclamation('refus', 'refusee');
 
         $this->actingAs($this->adminScolarite(), 'admin')
             ->post(route('admin.reclamations.repondre', $reclamation->num_reclamation), [
-                'reponse' => 'Votre demande va être traitée.',
+                'reponse' => 'Votre dossier était incomplet.',
             ])
             ->assertSessionHas('succes', fn ($message) => str_contains($message, 'pas pu être envoyé'));
 
         $this->assertSame('traitee', $reclamation->fresh()->statut);
     }
-    public function test_irrecevable_envoie_l_email_de_reponse(): void
+
+    public function test_irrecevable_envoie_la_raison_par_email(): void
     {
         $mail = $this->fauxMail();
-        $reclamation = $this->reclamation('retard', 'en_attente');
+        $reclamation = $this->reclamation('refus', 'refusee');
 
         $this->actingAs($this->adminScolarite(), 'admin')
-            ->post(route('admin.reclamations.irrecevable', $reclamation->num_reclamation))
+            ->post(route('admin.reclamations.irrecevable', $reclamation->num_reclamation), [
+                'raison' => 'Hors délai',
+            ])
             ->assertSessionHas('succes');
 
-        $this->assertSame('traitee', $reclamation->fresh()->statut);
+        $this->assertStringContainsString('Hors délai', $reclamation->fresh()->reponse);
         $mail->shouldHaveReceived('envoyer')->once()->with(
-            self::EMAIL, Mockery::any(), 'emails.reclamation-repondue', Mockery::any(), []
+            self::EMAIL, Mockery::any(), 'emails.reclamation-repondue', Mockery::any()
         );
     }
 
     public function test_irrecevable_reste_enregistre_meme_si_l_email_echoue(): void
     {
         $this->fauxMail(false);
-        $reclamation = $this->reclamation('retard', 'en_attente');
+        $reclamation = $this->reclamation('refus', 'refusee');
 
         $this->actingAs($this->adminScolarite(), 'admin')
-            ->post(route('admin.reclamations.irrecevable', $reclamation->num_reclamation))
+            ->post(route('admin.reclamations.irrecevable', $reclamation->num_reclamation), [
+                'raison' => 'Hors délai',
+            ])
             ->assertSessionHas('succes', fn ($message) => str_contains($message, 'pas pu être envoyé'));
 
         $this->assertSame('traitee', $reclamation->fresh()->statut);
+    }
+
+    // ---------- Réclamations : retard ----------
+
+    public function test_valider_un_retard_envoie_le_document(): void
+    {
+        $mail = $this->fauxMail();
+        $reclamation = $this->reclamation('retard', 'en_attente');
+
+        $this->actingAs($this->adminScolarite(), 'admin')
+            ->post(route('admin.reclamations.valider', $reclamation->num_reclamation))
+            ->assertSessionHas('succes');
+
+        $this->assertSame('acceptee', $reclamation->demande->fresh()->statut);
+        $this->assertSame('traitee', $reclamation->fresh()->statut);
+        $mail->shouldHaveReceived('envoyer')->once()->with(
+            self::EMAIL,
+            Mockery::any(),
+            'emails.demande-acceptee',
+            Mockery::any(),
+            Mockery::on(fn ($pieces) => count($pieces) === 1 && $pieces[0]['nom'] === 'attestation_scolarite.pdf')
+        );
+    }
+
+    public function test_refuser_un_retard_envoie_l_email_de_refus(): void
+    {
+        $mail = $this->fauxMail();
+        $reclamation = $this->reclamation('retard', 'en_attente');
+
+        $this->actingAs($this->adminScolarite(), 'admin')
+            ->post(route('admin.reclamations.refuser', $reclamation->num_reclamation), [
+                'raison_refus' => 'Dossier incomplet',
+            ])
+            ->assertSessionHas('succes');
+
+        $this->assertSame('refusee', $reclamation->demande->fresh()->statut);
+        $this->assertSame('traitee', $reclamation->fresh()->statut);
+        $mail->shouldHaveReceived('envoyer')->once()->with(
+            self::EMAIL, Mockery::any(), 'emails.demande-refusee', Mockery::any()
+        );
     }
 }
