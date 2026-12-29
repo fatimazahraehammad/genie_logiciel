@@ -172,19 +172,40 @@ class Demande extends Model
 
     private function erreurConvention(?array $convention): ?string
     {
-        $convention ??= $this->convention?->only(['date_debut', 'date_fin']);
+        $convention ??= $this->convention?->only(['date_debut', 'date_fin', 'type_stage']);
 
-        $inscrit = Inscription::where('id_etudiant', $this->id_etudiant)
+        $inscription = Inscription::where('id_etudiant', $this->id_etudiant)
             ->where('annee_universitaire', self::anneeUniversitaireCourante())
-            ->exists();
+            ->first();
 
-        if (! $inscrit) {
+        if (! $inscription) {
             return "Vous n'êtes pas inscrit(e) pour l'année en cours.";
         }
 
         if (empty($convention['date_debut']) || empty($convention['date_fin'])
             || ! Carbon::parse($convention['date_fin'])->gt(Carbon::parse($convention['date_debut']))) {
             return 'La date de fin du stage doit être postérieure à la date de début.';
+        }
+
+        $debut = Carbon::parse($convention['date_debut'])->startOfDay();
+        $fin = Carbon::parse($convention['date_fin'])->startOfDay();
+
+        if (! $this->exists && $debut->lt(today())) {
+            return 'La date de début du stage ne peut pas être passée.';
+        }
+
+        $estPfe = ($convention['type_stage'] ?? null) === 'PFE';
+
+    
+        if ($estPfe && ! preg_match('/^(?!CP)[A-Z]+3$/', $inscription->diplome_niveau)) {
+            return 'Le PFE est réservé aux étudiants de dernière année.';
+        }
+
+        [$min, $max] = $estPfe ? [4, 6] : [1, 3];
+
+        if ($fin->copy()->addDay()->lt($debut->copy()->addMonthsNoOverflow($min))
+            || $fin->gt($debut->copy()->addMonthsNoOverflow($max))) {
+            return "La durée de ce stage doit être de $min à $max mois.";
         }
 
         return null;

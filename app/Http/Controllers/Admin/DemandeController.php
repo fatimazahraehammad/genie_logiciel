@@ -237,14 +237,15 @@ class DemandeController extends Controller
                 ]];
 
             case 'convention_stage':
-                $inscrit = $etudiant->inscriptions()
+                $inscription = $etudiant->inscriptions()
                     ->where('annee_universitaire', $this->anneeEnCours())
-                    ->exists();
+                    ->first();
+                $inscrit = $inscription !== null;
                 $convention = $demande->convention;
                 $datesOk = $convention
                     && $convention->date_fin->gt($convention->date_debut);
 
-                return [
+                $conditions = [
                     [
                         'ok' => $inscrit,
                         'texte' => $inscrit
@@ -258,6 +259,46 @@ class DemandeController extends Controller
                             : 'Date de fin non postérieure à la date de début',
                     ],
                 ];
+
+                if (! $convention) {
+                    return $conditions;
+                }
+
+                $debut = $convention->date_debut;
+                $fin = $convention->date_fin;
+
+                
+                $debutOk = $debut->gte($demande->date_demande->copy()->startOfDay());
+                $conditions[] = [
+                    'ok' => $debutOk,
+                    'texte' => $debutOk
+                        ? 'Date de début non passée au moment de la demande'
+                        : 'Date de début déjà passée au moment de la demande',
+                ];
+
+                $estPfe = $convention->type_stage === 'PFE';
+
+                if ($estPfe) {
+                    $derniere = $inscrit && preg_match('/^(?!CP)[A-Z]+3$/', $inscription->diplome_niveau) === 1;
+                    $conditions[] = [
+                        'ok' => $derniere,
+                        'texte' => $derniere
+                            ? 'PFE : étudiant en dernière année'
+                            : 'PFE : étudiant pas en dernière année',
+                    ];
+                }
+
+                [$min, $max] = $estPfe ? [4, 6] : [1, 3];
+                $dureeOk = $fin->copy()->addDay()->gte($debut->copy()->addMonthsNoOverflow($min))
+                    && $fin->lte($debut->copy()->addMonthsNoOverflow($max));
+                $conditions[] = [
+                    'ok' => $dureeOk,
+                    'texte' => $dureeOk
+                        ? "Durée conforme ($min à $max mois)"
+                        : "Durée non conforme ($min à $max mois attendus)",
+                ];
+
+                return $conditions;
         }
 
         return [];
