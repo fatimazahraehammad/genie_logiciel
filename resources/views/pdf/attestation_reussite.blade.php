@@ -42,6 +42,7 @@
         ->when($demande->diplome_niveau, fn ($c) => $c->where('diplome_niveau', $demande->diplome_niveau))
         ->firstWhere('resultat', 'admis');
     $niveau = $demande->diplome_niveau ?: ($admis->diplome_niveau ?? null);
+    $derniereAnnee = $niveau && str_ends_with($niveau, '3');
     $dateFr = \Carbon\Carbon::now()->locale('fr')->translatedFormat('j F Y');
     // En-tête complet (logo + texte arabe) : image facultative à déposer dans public/images/entete-ensa.png
     $enteteImg = public_path('images/entete-ensa.png');
@@ -91,9 +92,9 @@
     </div>
     <div class="formation">
         <strong>
-            @if (! empty($admis->diplome)) {{ $admis->diplome }} @else Diplôme d’Ingénieur d’État @endif
-            @if (! empty($admis->filiere)) — Filière : {{ $admis->filiere }} @endif
-            — Niveau / Année validée : {{ $niveau ?? '—' }}
+            @if ($derniereAnnee) {{ $admis->diplome ?: 'Diplôme d’Ingénieur d’État' }} — @endif
+            @if (! empty($admis->filiere)) Filière : {{ $admis->filiere }} — @endif
+            Niveau / Année validée : {{ $niveau ?? '—' }}
         </strong>
     </div>
     @if (! empty($admis->mention))

@@ -39,6 +39,7 @@
     $etudiant = $demande->etudiant;
     $annee = $demande->annee_universitaire;
     $anneeAffichee = $annee ? str_replace('-', '/', $annee) : '—';
+    $anneeTerminee = $annee && $annee < \App\Models\Demande::anneeUniversitaireCourante();
     $inscription = $etudiant->inscriptions->firstWhere('annee_universitaire', $annee);
     $niveau = $demande->diplome_niveau ?: ($inscription->diplome_niveau ?? null);
     $dateFr = \Carbon\Carbon::now()->locale('fr')->translatedFormat('j F Y');
@@ -105,7 +106,7 @@
 @endif
 
 <div class="texte">
-    Poursuit ses études à l’École Nationale des Sciences Appliquées - Tétouan pour l’année universitaire {{ $anneeAffichee }}.
+    {{ $anneeTerminee ? 'A poursuivi' : 'Poursuit' }} ses études à l’École Nationale des Sciences Appliquées - Tétouan pour l’année universitaire {{ $anneeAffichee }}.
 </div>
 
 @if (! empty($inscription->diplome))
