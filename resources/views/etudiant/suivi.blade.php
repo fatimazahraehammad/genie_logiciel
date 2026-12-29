@@ -60,7 +60,11 @@
 
                         @if ($objet->statut == 'acceptee')
                             <div class="etape"><span class="etape__icone">&#10003;</span> Demande acceptée</div>
-                            <div class="etape"><span class="etape__icone">&#10003;</span> Document envoyé par email</div>
+                            @if ($documentEnvoye)
+                                <div class="etape"><span class="etape__icone">&#10003;</span> Document envoyé par email</div>
+                            @else
+                                <div class="etape etape--attente"><span class="etape__icone">&#9993;</span> Document envoyé par email</div>
+                            @endif
                         @elseif ($objet->statut == 'refusee')
                             <div class="etape"><span class="etape__icone">&#10007;</span> Demande refusée</div>
                             <p class="etape__detail">Raison : {{ $objet->raison_refus }}</p>

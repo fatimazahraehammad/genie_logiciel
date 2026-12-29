@@ -11,6 +11,7 @@ use App\Models\Module;
 use App\Models\NoteModule;
 use App\Models\NoteSemestre;
 use App\Models\Reclamation;
+use App\Services\CorrectionDocumentService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -141,7 +142,7 @@ class DatabaseSeeder extends Seeder
             'id_admin' => $adminScolarite->id_admin,
         ]);
 
-        Demande::create([
+        $demandeAcceptee = Demande::create([
             'id_etudiant' => $e3->id_etudiant,
             'type_document' => 'attestation_reussite',
             'annee_universitaire' => '2025-2026',
@@ -198,6 +199,59 @@ class DatabaseSeeder extends Seeder
             'description' => 'Je pense avoir validé mon année.',
             'statut' => 'en_attente_traitement',
             'date_depot' => now()->subDays(2),
+        ]);
+
+        $this->ajouterExemplesErreur($e1, $demandeAcceptee, $adminScolarite);
+    }
+
+    private function ajouterExemplesErreur(Etudiant $sara, Demande $attestation, Administrateur $admin): void
+    {
+        $correction = app(CorrectionDocumentService::class);
+
+        $correction->enregistrer($attestation, true);
+
+        $releve = Demande::create([
+            'id_etudiant' => $sara->id_etudiant,
+            'type_document' => 'releve_notes',
+            'annee_universitaire' => '2025-2026',
+            'semestre' => 'S6',
+            'statut' => 'acceptee',
+            'date_demande' => now()->subDays(6),
+            'date_traitement' => now()->subDays(4),
+            'id_admin' => $admin->id_admin,
+        ]);
+
+        $note = NoteModule::where('id_etudiant', $sara->id_etudiant)
+            ->whereHas('module', fn ($q) => $q->where('semestre', 'S6'))
+            ->orderBy('id_module')
+            ->firstOrFail();
+
+        $note->update(['note' => 12]);
+        $correction->enregistrer($releve, true);
+        $note->update(['note' => 18]);
+
+        NoteSemestre::where('id_etudiant', $sara->id_etudiant)
+            ->where('semestre', 'S6')
+            ->update(['moyenne' => round(NoteModule::where('id_etudiant', $sara->id_etudiant)
+                ->whereHas('module', fn ($q) => $q->where('semestre', 'S6'))
+                ->avg('note'), 2)]);
+
+        Reclamation::create([
+            'id_etudiant' => $sara->id_etudiant,
+            'num_demande' => $releve->num_demande,
+            'motif' => 'erreur',
+            'description' => 'Ma note du premier module est 18 et non 12.',
+            'statut' => 'en_attente_traitement',
+            'date_depot' => now(),
+        ]);
+
+        Reclamation::create([
+            'id_etudiant' => $attestation->id_etudiant,
+            'num_demande' => $attestation->num_demande,
+            'motif' => 'erreur',
+            'description' => 'Je pense que mon niveau est mal écrit.',
+            'statut' => 'en_attente_traitement',
+            'date_depot' => now(),
         ]);
     }
 

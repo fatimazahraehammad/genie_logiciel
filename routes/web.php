@@ -64,3 +64,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
     });
 });
+
+Route::prefix('admin/reclamations/{id}/erreur')
+    ->name('admin.reclamations.erreur')
+    ->middleware(AdminAuthenticate::class)
+    ->controller(\App\Http\Controllers\Admin\ReclamationErreurController::class)
+    ->group(function () {
+        Route::get('/', 'show');
+        Route::get('/apercu', 'apercu')->name('.apercu');
+        Route::post('/valider', 'valider')->name('.valider');
+        Route::post('/refuser', 'refuser')->name('.refuser');
+        Route::post('/aucune-erreur', 'aucuneErreur')->name('.aucune');
+    });

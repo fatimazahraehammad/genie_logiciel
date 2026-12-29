@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Etudiant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Demande;
+use App\Models\EnvoiDocument;
 use App\Models\Etudiant;
 use App\Models\Reclamation;
 use Illuminate\Http\Request;
@@ -54,6 +55,9 @@ class SuiviController extends Controller
 
         $etudiant = Etudiant::find(session('etudiant_id'));
 
-        return view('etudiant.suivi', compact('type', 'objet', 'code', 'etudiant'));
+        $documentEnvoye = $objet instanceof Demande
+            && EnvoiDocument::where('num_demande', $objet->num_demande)->where('reussi', true)->exists();
+
+        return view('etudiant.suivi', compact('type', 'objet', 'code', 'etudiant', 'documentEnvoye'));
     }
 }

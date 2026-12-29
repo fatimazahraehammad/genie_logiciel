@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Demande;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Log;
 use PHPMailer\PHPMailer\PHPMailer;
@@ -44,11 +45,30 @@ class MailService
 
             $mail->send();
 
+            $this->garderTrace($donnees, $pieces, true);
+
             return true;
         } catch (Throwable $e) {
             Log::error('Email non envoyé à ' . $destinataire . ' (' . $sujet . ') : ' . $e->getMessage());
 
+            $this->garderTrace($donnees, $pieces, false);
+
             return false;
+        }
+    }
+
+    private function garderTrace(array $donnees, array $pieces, bool $reussi): void
+    {
+        $demande = $donnees['demande'] ?? ($donnees['reclamation'] ?? null)?->demande;
+
+        if (! $pieces || ! $demande instanceof Demande) {
+            return;
+        }
+
+        try {
+            app(CorrectionDocumentService::class)->enregistrer($demande, $reussi);
+        } catch (Throwable $e) {
+            Log::error('Trace non enregistrée pour la demande ' . $demande->code . ' : ' . $e->getMessage());
         }
     }
 }
