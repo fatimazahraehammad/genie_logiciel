@@ -13,9 +13,28 @@ use Throwable;
 
 class ReclamationController extends Controller
 {
+    private const ONGLETS = [
+        'attestation_scolarite' => 'Attestation de scolarité',
+        'attestation_reussite'  => 'Attestation de réussite',
+        'releve_notes'          => 'Relevé de notes',
+    ];
+
     public function index(Request $request)
     {
+        $onglets = auth('admin')->user()->service === 'scolarite' ? self::ONGLETS : [];
         $reclamations = $this->reclamationsDuService()->get();
+        $type = null;
+
+        if ($onglets) {
+            $type = $request->query('type');
+
+            if (! array_key_exists($type, $onglets)) {
+                $demandee = $reclamations->firstWhere('num_reclamation', (int) $request->query('id'));
+                $type = $demandee?->demande->type_document ?? array_key_first($onglets);
+            }
+
+            $reclamations = $reclamations->where('demande.type_document', $type)->values();
+        }
 
         $selection = $request->filled('id')
             ? $reclamations->firstWhere('num_reclamation', (int) $request->query('id'))
@@ -23,7 +42,7 @@ class ReclamationController extends Controller
 
         $verification = $selection ? $this->verifier($selection) : null;
 
-        return view('admin.reclamations', compact('reclamations', 'selection', 'verification'));
+        return view('admin.reclamations', compact('reclamations', 'selection', 'verification', 'onglets', 'type'));
     }
 
     // Réponse libre (refus, ou retard non justifié)
@@ -47,7 +66,7 @@ class ReclamationController extends Controller
 
         $this->cloturer($reclamation, $request->reponse);
 
-        return $this->retourListe($this->envoyerReponse($reclamation), 'Réponse envoyée.', 'Réponse enregistrée');
+        return $this->retourListe($reclamation, $this->envoyerReponse($reclamation), 'Réponse envoyée.', 'Réponse enregistrée');
     }
 
     // Aperçu du document, affiché dans le navigateur (retard)
@@ -95,7 +114,7 @@ class ReclamationController extends Controller
             ]]
         );
 
-        return $this->retourListe($envoye, 'Demande validée. Le document a été envoyé à l’étudiant.', 'Demande validée');
+        return $this->retourListe($reclamation, $envoye, 'Demande validée. Le document a été envoyé à l’étudiant.', 'Demande validée');
     }
 
     public function refuser(Request $request, int $id)
@@ -127,7 +146,7 @@ class ReclamationController extends Controller
             ['demande' => $demande]
         );
 
-        return $this->retourListe($envoye, 'Demande refusée. L’étudiant a été informé par email.', 'Demande refusée');
+        return $this->retourListe($reclamation, $envoye, 'Demande refusée. L’étudiant a été informé par email.', 'Demande refusée');
     }
 
     public function irrecevable(Request $request, int $id)
@@ -153,6 +172,7 @@ class ReclamationController extends Controller
         $this->cloturer($reclamation, 'Votre réclamation est irrecevable. Raison : ' . $request->raison);
 
         return $this->retourListe(
+            $reclamation,
             $this->envoyerReponse($reclamation),
             'Réclamation marquée irrecevable.',
             'Réclamation marquée irrecevable'
@@ -200,9 +220,12 @@ class ReclamationController extends Controller
         ]);
     }
 
-    private function retourListe(bool $envoye, string $succes, string $enregistre)
+    private function retourListe(Reclamation $reclamation, bool $envoye, string $succes, string $enregistre)
     {
-        return redirect()->route('admin.reclamations')->with(
+        $type = $reclamation->demande->type_document;
+        $parametres = array_key_exists($type, self::ONGLETS) ? ['type' => $type] : [];
+
+        return redirect()->route('admin.reclamations', $parametres)->with(
             'succes',
             $envoye ? $succes : $enregistre . ', mais l’email n’a pas pu être envoyé.'
         );

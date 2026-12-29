@@ -2,8 +2,27 @@
 
 @section('titre', 'Réclamations')
 
+@push('styles')
+<style>
+    .rec-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .rec-tab { padding: 7px 16px; border-radius: 999px; border: 1px solid #e3d6ca; background: #fff;
+               color: #5b3f2c; font-weight: 600; font-size: .84rem; text-decoration: none; }
+    .rec-tab:hover { background: #f3e8df; color: #5b3f2c; }
+    .rec-tab.is-active { background: #7a5a40; border-color: #7a5a40; color: #fff; }
+</style>
+@endpush
+
 @section('contenu')
     <h1 class="h3 mb-4">Réclamations</h1>
+
+    @if($onglets)
+        <nav class="rec-tabs">
+            @foreach($onglets as $cle => $libelle)
+                <a href="{{ route('admin.reclamations', ['type' => $cle]) }}"
+                   class="rec-tab {{ $type === $cle ? 'is-active' : '' }}">{{ $libelle }}</a>
+            @endforeach
+        </nav>
+    @endif
 
     <div class="row g-4">
         {{-- Colonne gauche : liste --}}
@@ -17,7 +36,7 @@
                     <tbody>
                     @forelse($reclamations as $r)
                         <tr class="{{ $selection && $selection->num_reclamation === $r->num_reclamation ? 'table-active' : '' }}">
-                            <td><a href="{{ route('admin.reclamations', ['id' => $r->num_reclamation]) }}">{{ $r->num_reclamation }}</a></td>
+                            <td><a href="{{ route('admin.reclamations', array_filter(['type' => $type, 'id' => $r->num_reclamation])) }}">{{ $r->num_reclamation }}</a></td>
                             <td>{{ $r->etudiant->prenom }} {{ $r->etudiant->nom }}</td>
                             <td>{{ ucfirst($r->motif) }}</td>
                             <td>
