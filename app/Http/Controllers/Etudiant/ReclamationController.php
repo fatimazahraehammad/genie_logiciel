@@ -47,9 +47,33 @@ class ReclamationController extends Controller
 
         $demande = Demande::find((int) $correspondance[1]);
 
-        // Une demande inconnue ou qui appartient à un autre étudiant est refusée (même message : on ne révèle rien)
+        
         if (! $demande || (int) $demande->id_etudiant !== (int) $etudiant->id_etudiant) {
             return back()->withInput()->with('erreur', 'Aucune demande ne porte ce numéro.');
+        }
+    
+        $erreurMotif = match ($donnees['motif']) {
+            'refus' => $demande->statut === 'refusee'
+                ? null
+                : "Cette demande n'a pas été refusée.",
+            'retard' => $demande->statut === 'en_attente' && $demande->date_demande->lte(now()->subDays(7))
+                ? null
+                : 'Un retard ne peut être signalé que pour une demande en attente depuis 7 jours ou plus.',
+            'erreur' => $demande->statut === 'acceptee'
+                ? null
+                : "Une erreur ne peut être signalée que sur une demande acceptée.",
+        };
+
+        if ($erreurMotif) {
+            return back()->withInput()->with('erreur', $erreurMotif);
+        }
+
+        $dejaDeposee = Reclamation::where('num_demande', $demande->num_demande)
+            ->where('motif', $donnees['motif'])
+            ->exists();
+
+        if ($dejaDeposee) {
+            return back()->withInput()->with('erreur', 'Vous avez déjà déposé une réclamation pour cette demande avec ce motif.');
         }
 
         $reclamation = Reclamation::create([

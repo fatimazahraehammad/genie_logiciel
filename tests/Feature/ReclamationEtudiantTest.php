@@ -169,4 +169,69 @@ class ReclamationEtudiantTest extends TestCase
         $reponse->assertRedirect(route('etudiant.identification'));
         $this->assertSame(0, Reclamation::count());
     }
+        private function reclamer(Etudiant $etudiant, Demande $demande, string $motif)
+    {
+        return $this->identifie($etudiant)->post(route('etudiant.reclamation.store'), [
+            'numero_demande' => $demande->code,
+            'motif' => $motif,
+        ]);
+    }
+
+    public function test_refus_impossible_si_la_demande_n_est_pas_refusee(): void
+    {
+        $sara = $this->etudiant('20250001', 'sara@etu.test.ma', 'Sara');
+        $demande = $this->demande($sara);
+
+        $this->reclamer($sara, $demande, 'refus')->assertSessionHas('erreur');
+        $this->assertSame(0, Reclamation::count());
+    }
+
+    public function test_refus_accepte_si_la_demande_est_refusee(): void
+    {
+        $sara = $this->etudiant('20250001', 'sara@etu.test.ma', 'Sara');
+        $demande = $this->demande($sara);
+        $demande->update(['statut' => 'refusee']);
+
+        $this->reclamer($sara, $demande, 'refus')->assertSessionHas('succes');
+        $this->assertSame(1, Reclamation::count());
+    }
+
+    public function test_retard_impossible_avant_7_jours(): void
+    {
+        $sara = $this->etudiant('20250001', 'sara@etu.test.ma', 'Sara');
+        $demande = $this->demande($sara);
+        $demande->update(['date_demande' => now()->subDays(2)]);
+
+        $this->reclamer($sara, $demande, 'retard')->assertSessionHas('erreur');
+        $this->assertSame(0, Reclamation::count());
+    }
+
+    public function test_erreur_impossible_si_la_demande_n_est_pas_acceptee(): void
+    {
+        $sara = $this->etudiant('20250001', 'sara@etu.test.ma', 'Sara');
+        $demande = $this->demande($sara);
+
+        $this->reclamer($sara, $demande, 'erreur')->assertSessionHas('erreur');
+        $this->assertSame(0, Reclamation::count());
+    }
+
+    public function test_erreur_acceptee_si_la_demande_est_acceptee(): void
+    {
+        $sara = $this->etudiant('20250001', 'sara@etu.test.ma', 'Sara');
+        $demande = $this->demande($sara);
+        $demande->update(['statut' => 'acceptee']);
+
+        $this->reclamer($sara, $demande, 'erreur')->assertSessionHas('succes');
+        $this->assertSame(1, Reclamation::count());
+    }
+
+    public function test_deux_reclamations_pour_le_meme_motif_impossibles(): void
+    {
+        $sara = $this->etudiant('20250001', 'sara@etu.test.ma', 'Sara');
+        $demande = $this->demande($sara);
+
+        $this->reclamer($sara, $demande, 'retard')->assertSessionHas('succes');
+        $this->reclamer($sara, $demande, 'retard')->assertSessionHas('erreur');
+        $this->assertSame(1, Reclamation::count());
+    }
 }
