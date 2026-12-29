@@ -75,6 +75,19 @@
         }
         .champ input:focus { outline: 2px solid #c9ab92; border-color: #c9ab92; }
 
+        .mdp { position: relative; }
+        .mdp input { padding-right: 48px; }
+        .mdp input::-ms-reveal { display: none; }
+        .oeil {
+            position: absolute; top: 0; right: 0; width: 46px; height: 46px; padding: 0;
+            border: 0; background: none; color: #6b5a4e; cursor: pointer;
+            display: grid; place-items: center;
+        }
+        .oeil:hover { color: #2a1a12; }
+        .oeil:focus-visible { outline: 2px solid #c9ab92; border-radius: 12px; }
+        .oeil .barre { display: none; }
+        .oeil.actif .barre { display: inline; }
+
         .erreur { background: #fde6e6; color: #9b1c1c; border-radius: 12px; padding: 9px 14px; margin-bottom: 12px; font-size: 13.5px; font-weight: 500; }
 
         .bouton {
@@ -153,7 +166,12 @@
 
                 <div class="champ">
                     <label class="etiquette" for="password">Mot de passe</label>
-                    <input type="password" id="password" name="password" autocomplete="current-password" required>
+                    <div class="mdp">
+                        <input type="password" id="password" name="password" autocomplete="current-password" required>
+                        <button type="button" class="oeil" id="oeil" aria-label="Afficher le mot de passe">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="barre" d="M4 4l16 16"/></svg>
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit" class="bouton">Se connecter</button>
@@ -164,5 +182,16 @@
     </section>
 
 </div>
+<script>
+    var oeil = document.getElementById('oeil');
+    var motDePasse = document.getElementById('password');
+
+    oeil.addEventListener('click', function () {
+        var cache = motDePasse.type === 'password';
+        motDePasse.type = cache ? 'text' : 'password';
+        oeil.classList.toggle('actif', cache);
+        oeil.setAttribute('aria-label', cache ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+    });
+</script>
 </body>
 </html>
