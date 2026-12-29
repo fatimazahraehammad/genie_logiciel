@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Demande;
+use App\Services\DocumentPdfService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class HistoriqueController extends Controller
 {
@@ -77,5 +80,38 @@ class HistoriqueController extends Controller
             'types'    => $types,
             'libelles' => self::LIBELLES,
         ]);
+    }
+
+    // Ouvre le PDF dans le navigateur, avec les données actuelles
+    public function apercu(Demande $demande)
+    {
+        $this->verifierService($demande);
+
+        try {
+            $pdf = app(DocumentPdfService::class)->generer($demande);
+        } catch (Throwable $e) {
+            Log::warning('Aperçu PDF impossible : ' . $e->getMessage());
+
+            return redirect()
+                ->route('admin.historique')
+                ->with('erreur', 'Impossible de générer le document ' . $demande->code . '.');
+        }
+
+        return response($pdf, 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $demande->code . '_' . $demande->type_document . '.pdf"',
+        ]);
+    }
+
+    // Un admin ne peut ouvrir que les demandes de son service
+    private function verifierService(Demande $demande): void
+    {
+        $service = auth('admin')->user()->service;
+
+        abort_unless(
+            Demande::duService($service)->whereKey($demande->getKey())->exists(),
+            403,
+            'Cette demande n’appartient pas à votre service.'
+        );
     }
 }

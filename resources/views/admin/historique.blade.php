@@ -62,6 +62,7 @@
                         <th>Traitement</th>
                         <th>Statut</th>
                         <th>Raison du refus</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -73,9 +74,13 @@
                         <td>{{ $d->date_traitement ? $d->date_traitement->format('d/m/Y') : '—' }}</td>
                         <td><x-statut-badge :statut="$d->statut" /></td>
                         <td>{{ $d->raison_refus ?? '—' }}</td>
+                        <td>
+                            <a class="btn btn-outline btn-sm" target="_blank"
+                               href="{{ route('admin.historique.apercu', $d) }}">Aperçu</a>
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center muted">Aucune demande ne correspond à ces filtres.</td></tr>
+                    <tr><td colspan="7" class="text-center muted">Aucune demande ne correspond à ces filtres.</td></tr>
                 @endforelse
                 </tbody>
             </table>
