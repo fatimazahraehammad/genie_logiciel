@@ -88,4 +88,92 @@ class ReclamationAdminTest extends TestCase
             ->assertOk()
             ->assertSee('Amrani');
     }
+
+    public function test_retard_justifie_affiche_apercu_valider_refuser(): void
+    {
+        $reclamation = $this->reclamation('retard', 'attestation_scolarite', 8);
+
+        $this->actingAs($this->admin('scolarite'), 'admin')
+            ->get('/admin/reclamations')
+            ->assertOk()
+            ->assertSee(route('admin.reclamations.apercu', $reclamation->num_reclamation))
+            ->assertSee(route('admin.reclamations.valider', $reclamation->num_reclamation))
+            ->assertSee(route('admin.reclamations.refuser', $reclamation->num_reclamation))
+            ->assertDontSee('Réclamation irrecevable')
+            ->assertDontSee('Joindre le document corrigé');
+    }
+
+    public function test_apercu_affiche_le_pdf_dans_le_navigateur(): void
+    {
+        $reclamation = $this->reclamation('retard', 'attestation_scolarite', 8);
+
+        $reponse = $this->actingAs($this->admin('scolarite'), 'admin')
+            ->get(route('admin.reclamations.apercu', $reclamation->num_reclamation))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->assertStringStartsWith('inline', $reponse->headers->get('Content-Disposition'));
+    }
+
+    public function test_une_demande_deja_traitee_n_est_pas_modifiee(): void
+    {
+        $reclamation = $this->reclamation('retard', 'attestation_scolarite', 8);
+        $reclamation->demande->update(['statut' => 'refusee', 'raison_refus' => 'Déjà refusée']);
+
+        $this->actingAs($this->admin('scolarite'), 'admin')
+            ->post(route('admin.reclamations.valider', $reclamation->num_reclamation))
+            ->assertSessionHas('erreur');
+
+        $this->assertSame('refusee', $reclamation->demande->fresh()->statut);
+        $this->assertSame('en_attente_traitement', $reclamation->fresh()->statut);
+    }
+
+    public function test_refuser_exige_une_raison(): void
+    {
+        $reclamation = $this->reclamation('retard', 'attestation_scolarite', 8);
+
+        $this->actingAs($this->admin('scolarite'), 'admin')
+            ->post(route('admin.reclamations.refuser', $reclamation->num_reclamation), ['raison_refus' => ''])
+            ->assertSessionHasErrors('raison_refus');
+
+        $this->assertSame('en_attente', $reclamation->demande->fresh()->statut);
+    }
+
+    public function test_un_retard_justifie_ne_peut_pas_etre_irrecevable_ni_recevoir_une_simple_reponse(): void
+    {
+        $reclamation = $this->reclamation('retard', 'attestation_scolarite', 8);
+        $admin = $this->admin('scolarite');
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.reclamations.irrecevable', $reclamation->num_reclamation), ['raison' => 'Test'])
+            ->assertSessionHas('erreur');
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.reclamations.repondre', $reclamation->num_reclamation), ['reponse' => 'Test'])
+            ->assertSessionHas('erreur');
+
+        $this->assertSame('en_attente_traitement', $reclamation->fresh()->statut);
+    }
+
+    public function test_irrecevable_exige_une_raison(): void
+    {
+        $reclamation = $this->reclamation('retard', 'attestation_scolarite', 2);
+
+        $this->actingAs($this->admin('scolarite'), 'admin')
+            ->post(route('admin.reclamations.irrecevable', $reclamation->num_reclamation), ['raison' => ''])
+            ->assertSessionHasErrors('raison');
+
+        $this->assertSame('en_attente_traitement', $reclamation->fresh()->statut);
+    }
+
+    public function test_l_autre_service_ne_peut_pas_valider(): void
+    {
+        $reclamation = $this->reclamation('retard', 'attestation_scolarite', 8);
+
+        $this->actingAs($this->admin('stage'), 'admin')
+            ->post(route('admin.reclamations.valider', $reclamation->num_reclamation))
+            ->assertNotFound();
+
+        $this->assertSame('en_attente', $reclamation->demande->fresh()->statut);
+    }
 }
