@@ -8,11 +8,7 @@ use InvalidArgumentException;
 
 class DocumentPdfService
 {
-    /**
-     * Génère le PDF d'une demande et renvoie son contenu.
-     * Utilisé par le téléchargement admin, l'email d'acceptation
-     * et le document corrigé des réclamations.
-     */
+   
     public function generer(Demande $demande): string
     {
         $vue = match ($demande->type_document) {
@@ -32,7 +28,8 @@ class DocumentPdfService
             'convention',
         ]);
 
-        return Pdf::loadView($vue, ['demande' => $demande])
+            return Pdf::loadView($vue, ['demande' => $demande])
+            ->setOption('isFontSubsettingEnabled', true)
             ->setPaper('a4')
             ->output();
     }
