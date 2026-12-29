@@ -219,7 +219,14 @@ class ReclamationEtudiantTest extends TestCase
     {
         $sara = $this->etudiant('20250001', 'sara@etu.test.ma', 'Sara');
         $demande = $this->demande($sara);
-        $demande->update(['statut' => 'acceptee']);
+ $demande->update(['statut' => 'acceptee']);
+
+        \Illuminate\Support\Facades\DB::table('envoi_document')->insert([
+            'num_demande' => $demande->num_demande,
+            'date_envoi' => now(),
+            'reussi' => true,
+            'contenu' => json_encode([]),
+        ]);
 
         $this->reclamer($sara, $demande, 'erreur')->assertSessionHas('succes');
         $this->assertSame(1, Reclamation::count());

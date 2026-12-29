@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Etudiant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Demande;
+use App\Models\EnvoiDocument;
 use App\Models\Etudiant;
 use App\Models\Reclamation;
 use Illuminate\Http\Request;
@@ -47,11 +48,10 @@ class ReclamationController extends Controller
 
         $demande = Demande::find((int) $correspondance[1]);
 
-        
         if (! $demande || (int) $demande->id_etudiant !== (int) $etudiant->id_etudiant) {
             return back()->with('erreur', 'Aucune demande ne porte ce numéro.');
         }
-    
+
         $erreurMotif = match ($donnees['motif']) {
             'refus' => $demande->statut === 'refusee'
                 ? null
@@ -76,6 +76,11 @@ class ReclamationController extends Controller
             return back()->with('erreur', 'Vous avez déjà déposé une réclamation pour cette demande avec ce motif.');
         }
 
+        // Pas de réclamation « erreur » si le document n'a jamais été envoyé avec succès
+        if ($donnees['motif'] === 'erreur' && ! EnvoiDocument::where('num_demande', $demande->num_demande)->where('reussi', true)->exists()) {
+            return back()->with('erreur', "Vous n'avez pas encore reçu ce document.");
+        }
+
         $reclamation = Reclamation::create([
             'id_etudiant' => $etudiant->id_etudiant,
             'num_demande' => $demande->num_demande,
@@ -85,7 +90,7 @@ class ReclamationController extends Controller
 
         $reclamation->refresh();
 
-                $emailEnvoye = app(MailService::class)->envoyer(
+        $emailEnvoye = app(MailService::class)->envoyer(
             $etudiant->email,
             'Réclamation enregistrée - ' . $reclamation->code,
             'emails.reclamation-enregistree',
