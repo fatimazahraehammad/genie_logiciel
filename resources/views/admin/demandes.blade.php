@@ -162,10 +162,22 @@
                                     <a class="dm-btn dm-btn--ghost" href="{{ route('admin.demandes.telecharger', $d->num_demande) }}">
                                         ⬇ Télécharger
                                     </a>
-                                    <form method="POST" action="{{ route('admin.demandes.valider', $d->num_demande) }}"
-                                          onsubmit="return confirm('Valider cette demande et envoyer le document à l’étudiant ?')">
+                                    <form method="POST" action="{{ route('admin.demandes.valider', $d->num_demande) }}">
                                         @csrf
-                                        <button type="submit" class="dm-btn dm-btn--valider">Valider</button>
+                                        <button type="button" class="dm-btn dm-btn--valider"
+                                                onclick="document.getElementById('dialog-valider-{{ $d->num_demande }}').showModal()">Valider</button>
+
+                                        <dialog id="dialog-valider-{{ $d->num_demande }}" class="border-0 rounded-4 shadow p-4 bg-white text-start text-wrap"
+                                                aria-labelledby="titre-valider-{{ $d->num_demande }}" style="max-width: 420px; color: #2b1a10;">
+                                            <h2 id="titre-valider-{{ $d->num_demande }}" class="h5 fw-bold" style="color: #5b3f2c;">Valider cette demande ?</h2>
+                                            <p class="mb-4">Le document sera envoyé par email à l'étudiant.</p>
+                                            <div class="d-flex justify-content-end gap-2">
+                                                <button type="button" class="btn rounded-3" style="border: 1px solid #d9cabc; color: #5b3f2c;"
+                                                        onclick="this.closest('dialog').close()">Annuler</button>
+                                                <button type="submit" class="btn btn-success rounded-3"
+                                                        style="background: #4b7a24; border-color: #4b7a24;">Valider et envoyer</button>
+                                            </div>
+                                        </dialog>
                                     </form>
                                     <a class="dm-btn dm-btn--refuser" href="{{ $lien }}#refus">Refuser</a>
                                 </div>
