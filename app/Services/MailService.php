@@ -14,6 +14,7 @@ class MailService
         if (app()->runningUnitTests()) {
             return false;
         }
+        set_time_limit(180);
         try {
             $config = config('services.phpmailer');
             $markdown = app(Markdown::class);
@@ -26,7 +27,7 @@ class MailService
             $mail->Username   = (string) $config['username'];
             $mail->Password   = (string) $config['password'];
             $mail->SMTPSecure = $config['encryption'];
-            $mail->Timeout    = 10;
+            $mail->Timeout    = 60;
             $mail->CharSet    = 'UTF-8';
 
             $mail->setFrom($config['from_address'], $config['from_name']);
